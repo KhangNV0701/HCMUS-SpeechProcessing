@@ -9,9 +9,9 @@ try {
     $doc = $word.Documents.Open($docx)
     foreach ($id in -20, -21) {          # wdStyleTOC1, wdStyleTOC2: compact single-spaced entries
         $st = $doc.Styles.Item($id)
-        $st.Font.Size = 10
+        $st.Font.Size = 9.5
         $pf = $st.ParagraphFormat
-        $pf.SpaceAfter = 1
+        $pf.SpaceAfter = 0
         $pf.SpaceBefore = 0
         $pf.LineSpacingRule = 0
     }

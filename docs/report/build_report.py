@@ -411,7 +411,7 @@ def build(out_docx: Path, results_csv: Path, data_root: Path):
         "sạch *s* từ bản ghi nhiễu *y = s + n*, chỉ với bản ghi đó. Khi chạy thực tế không có tín hiệu sạch để tham "
         "chiếu.")
     R.figure("fig_spectrogram.png", "Spectrogram biểu diễn năng lượng theo thời gian (trục x) và tần số (trục y). Tiếng "
-             "nói là các hài sáng xếp chồng; nhiễu lấp vào khoảng trống giữa chúng. Tăng cường tiếng nói đưa hình bên "
+             "nói hiện lên thành các vạch ngang sáng xếp chồng, gọi là họa âm (harmonics); nhiễu lấp vào khoảng trống giữa chúng. Tăng cường tiếng nói đưa hình bên "
              "trái về gần hình bên phải.")
     R.p("Bài toán xuất hiện trong nhiều ứng dụng:")
     R.bullets(["gọi điện thoại, gọi video, máy trợ thính;",
@@ -433,12 +433,16 @@ def build(out_docx: Path, results_csv: Path, data_root: Path):
         "STFT)**. Tín hiệu được cắt thành các khung ngắn chồng lên nhau, ở đây dài 25 ms và dịch 6.25 ms mỗi lần. Mỗi "
         "khung thành một phổ gồm **biên độ (magnitude)**, tức mỗi tần số to bao nhiêu, và **pha (phase)**, tức mỗi tần "
         "số đang ở vị trí nào trong chu kỳ. Ở 16 kHz với FFT 400 điểm, mỗi khung có 201 bin tần số. STFT ngược (iSTFT) "
-        "biến spectrogram trở lại dạng sóng.")
+        "biến spectrogram trở lại dạng sóng. Trong báo cáo, một **ô** của spectrogram là giao của một khung thời gian "
+        "và một bin tần số.")
+    R.p("Khi nói một nguyên âm, dây thanh rung với một tần số cơ bản F0 (khoảng 100–250 Hz tùy giọng). Rung động này "
+        "tạo ra năng lượng ở F0 và ở các bội số của nó (2·F0, 3·F0, …). Các tần số đó gọi là **họa âm**; trên "
+        "spectrogram chúng là những vạch ngang song song, uốn lên xuống theo cao độ giọng nói.")
     R.p("Hệ thống cũ chỉ làm sạch biên độ và dùng lại pha nhiễu, vì pha trông như ngẫu nhiên và khó dự đoán. MP-SENet "
         "và một số công trình gần đây ước lượng cả pha và đạt chất lượng cao hơn.")
     R.h2("2.2  Masking và mapping")
-    R.p("Có hai cách dự đoán tiếng sạch. **Masking** dự đoán cho mỗi bin thời gian–tần số một hệ số, thường trong khoảng "
-        "0 đến 1, rồi nhân với biên độ nhiễu; bin bị nhiễu lấn át nhận hệ số nhỏ. **Mapping** dự đoán thẳng phổ sạch, "
+    R.p("Có hai cách dự đoán tiếng sạch. **Masking** dự đoán cho mỗi ô thời gian–tần số một hệ số, thường trong khoảng "
+        "0 đến 1, rồi nhân với biên độ nhiễu; ô bị nhiễu lấn át nhận hệ số nhỏ. **Mapping** dự đoán thẳng phổ sạch, "
         "dưới dạng biên độ hoặc phần thực và phần ảo.")
     R.h2("2.3  Đo chất lượng")
     R.p("Các bài báo trong báo cáo đều dùng benchmark **VoiceBank-DEMAND** [11]: 11,572 cặp nhiễu/sạch để huấn luyện từ "
@@ -494,7 +498,7 @@ def build(out_docx: Path, results_csv: Path, data_root: Path):
                "Tính PESQ cho discriminator làm huấn luyện chậm."])
 
     R.h2("3.3  MP-SENet")
-    R.p("Pha trông như ngẫu nhiên và bị quấn trong khoảng (−π, π], nên các mô hình trước MP-SENet [2] hoặc giữ nguyên "
+    R.p("Pha trông như ngẫu nhiên và chỉ được biểu diễn trong khoảng (−π, π]: vượt quá π thì quay về −π, giống kim đồng hồ qua số 12 lại về số 1 (hiện tượng wrapping). Vì vậy các mô hình trước MP-SENet [2] hoặc giữ nguyên "
         "pha nhiễu, hoặc sửa pha gián tiếp qua phổ phức. Khi nhiễu mạnh, biên độ đã sạch mà pha còn sai thì tiếng nói "
         "vẫn rè.")
     R.p("MP-SENet giữ encoder và TS-Conformer giống CMGAN, đổi đầu vào thành hai kênh (biên độ nén và pha), và thay hai "
@@ -740,7 +744,7 @@ def build(out_docx: Path, results_csv: Path, data_root: Path):
             [3.6, 5.6, 7.2], caption="Các hướng phát triển từ MP-SENet", size=9.5, center_from=9)
     R.p("Ngoài ra có thể ghép với hướng sinh theo kiểu StoRM: dùng MP-SENet đã huấn luyện làm mạng dự đoán, rồi huấn "
         "luyện một mô hình diffusion nhỏ chạy vài bước để tái sinh chi tiết. Tốc độ và PESQ của MP-SENet được giữ, và "
-        "tiếng bết do đáp án trung bình có thể giảm.")
+        "hiện tượng tiếng nghe đục, mất chi tiết do mô hình chọn đáp án trung bình có thể giảm.")
 
     # ------------------------------------------------------------ 4 demo
     R.h1("4  Demo")
@@ -799,10 +803,10 @@ def build(out_docx: Path, results_csv: Path, data_root: Path):
         f"spectrogram theo chiều thời gian, một đọc theo chiều tần số (Hình {R.fig_no + 1}).")
     R.figure(SFIG / "fig_tf_grid.png", "Hai cách đọc cùng một feature map. Trái: mỗi bin tần số là một chuỗi theo thời "
              "gian. Phải: mỗi khung là một chuỗi theo tần số.")
-    R.bullets(["**Theo thời gian:** mô hình theo dõi một tần số thay đổi thế nào qua các khung, ví dụ một hài đi lên "
-               "theo ngữ điệu, hay chỗ một âm bắt đầu và kết thúc.",
-               "**Theo tần số:** trong cùng một khung, mô hình nhìn thấy các hài của cùng một giọng nói, vốn cách đều "
-               "nhau, nên phân biệt được hài của tiếng nói với nhiễu.",
+    R.bullets(["**Theo thời gian:** mô hình theo dõi một tần số thay đổi thế nào qua các khung, ví dụ một họa âm đi "
+               "lên theo ngữ điệu, hay chỗ một âm bắt đầu và kết thúc.",
+               "**Theo tần số:** trong cùng một khung, mô hình nhìn thấy các họa âm của cùng một giọng nói, vốn "
+               "cách đều nhau, nên phân biệt được họa âm của tiếng nói với nhiễu.",
                "**Bên trong mỗi Conformer:** nửa feed-forward → multi-head self-attention (4 head, nắm quan hệ xa) → "
                "tích chập depthwise kernel 31 (nắm chi tiết cục bộ) → nửa feed-forward → LayerNorm, đều có kết nối "
                "residual. Lặp bốn khối như vậy giúp thông tin hai chiều được trộn kỹ dần."])
@@ -864,13 +868,13 @@ def build(out_docx: Path, results_csv: Path, data_root: Path):
     R.h3("Loss 5 · Pha anti-wrapping (trọng số 0.3)")
     R.p("Pha chỉ xác định theo bội số của 2π: lệch đúng 2π thực ra là không lệch gì. Nếu dùng loss thông thường, mô hình "
         "sẽ bị phạt rất nặng cho những sai số không có thật này. MP-SENet dùng hàm anti-wrapping "
-        "**f_AW(x) = |x − 2π · round(x / 2π)|**, bỏ các vòng quấn đi trước khi so sánh, và áp dụng ở ba mức (Hình "
+        "**f_AW(x) = |x − 2π · round(x / 2π)|**, bỏ đi các bội số 2π trước khi so sánh, và áp dụng ở ba mức (Hình "
         f"{R.fig_no + 1}): pha tức thời ở từng ô (IP), sai phân giữa hai tần số kề nhau (group delay, GD) và sai phân "
         "giữa hai khung kề nhau (instantaneous angular frequency, IAF).")
     R.figure(SFIG / "fig_phase_diff.png", "Ba mức so sánh pha: từng ô (IP), theo tần số (GD) và theo thời gian (IAF).",
              width_cm=10)
     R.figure("fig_phase_wrapping.png", "Vì sao pha cần một loss đặc biệt. Trái: loss thông thường (xám) phạt nặng sai số "
-             "2π, hàm anti-wrapping (đỏ) coi nó bằng không. Phải: pha đo được luôn bị quấn vào (−π, π].")
+             "2π, hàm anti-wrapping (đỏ) coi nó bằng không. Phải: pha đo được luôn bị đưa về khoảng (−π, π].")
 
     R.h3("Loss 6 · Metric GAN (trọng số 0.05)")
     R.p("PESQ là thước đo ta quan tâm nhất, nhưng nó không lấy đạo hàm được nên không dùng trực tiếp làm loss. Cách giải "
@@ -1055,9 +1059,9 @@ def build(out_docx: Path, results_csv: Path, data_root: Path):
         "chúng chưa được huấn luyện và đánh giá** trên HPC; phần này trình bày ý tưởng và kế hoạch đánh giá.")
     R.h2("7.1  P1: loss STFT đa phân giải (multi-resolution STFT)")
     R.p("**Vấn đề.** Khi tính STFT, độ dài cửa sổ quyết định ta nhìn rõ cái gì. Cửa sổ ngắn cho biết chính xác lúc một âm "
-        "bắt đầu nhưng nhòe về tần số; cửa sổ dài tách rõ từng hài nhưng nhòe về thời gian. Hình "
+        "bắt đầu nhưng nhòe về tần số; cửa sổ dài tách rõ từng họa âm nhưng nhòe về thời gian. Hình "
         f"{R.fig_no + 1} cho thấy cùng một tín hiệu có vài tiếng lách cách ngắn: ở cửa sổ 256 điểm các tiếng lách cách "
-        "hiện rõ thành vạch đứng, còn ở 1024 điểm chúng bị nhòe ra nhưng các hài lại sắc nét. Không có cửa sổ nào thấy "
+        "hiện rõ thành vạch đứng, còn ở 1024 điểm chúng bị nhòe ra nhưng các họa âm lại sắc nét. Không có cửa sổ nào thấy "
         "hết mọi thứ.")
     R.figure(SFIG / "fig_mrstft.png", "Cùng một tín hiệu ở ba độ phân giải STFT: cửa sổ ngắn rõ về thời gian, cửa sổ dài "
              "rõ về tần số.")

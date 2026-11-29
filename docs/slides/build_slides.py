@@ -419,7 +419,7 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
         "• SSNR, SI-SDR (dB): độ trung thực tín hiệu"], size=14)
     footer(s, n)
     s.notes_slide.notes_text_frame.text = (
-        "Định nghĩa bài toán. Nhiễu lấp đầy khoảng trống giữa các hài trong spectrogram. Giới thiệu benchmark "
+        "Định nghĩa bài toán. Tiếng nói là các vạch ngang sáng, gọi là họa âm; nhiễu lấp đầy khoảng trống giữa chúng. Giới thiệu benchmark "
         "(VoiceBank-DEMAND: 11,572 cặp huấn luyện / 824 cặp test, 16 kHz) và các metric dùng trong mọi bài báo.")
 
     # 4 ── landscape -----------------------------------------------------
@@ -597,7 +597,7 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
     pic(s, SF / "fig_tf_grid.png", 0.9, 1.6, 11.5)
     points(s, 0.9, 5.45, 11.5, 1.6, [
         "Đi theo thời gian, mô hình theo dõi một tần số thay đổi thế nào qua từng khung",
-        "Đi theo tần số, nó thấy được các hài của cùng một giọng nói trong một khung"])
+        "Đi theo tần số, nó thấy các họa âm (bội số của cao độ giọng) trong cùng một khung"])
     footer(s, n)
 
     s = new()
@@ -658,7 +658,7 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
     pic(s, RF / "fig_phase_wrapping.png", 6.35, 1.7, 6.4)
     points(s, 6.35, 4.05, 6.4, 2.9, [
         "Lệch đúng 2π thực ra là không lệch, nhưng loss thông thường lại phạt rất nặng",
-        "Hàm anti-wrapping bỏ các vòng quấn đi trước khi so",
+        "Hàm anti-wrapping bỏ đi các bội số 2π trước khi so",
         "So ở ba mức: từng ô (IP), giữa hai tần số kề nhau (GD) và giữa hai khung kề nhau (IAF)"], size=15)
     footer(s, n)
 
@@ -793,7 +793,7 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
     title(s, "Đề xuất 1 · Loss multi-resolution STFT", "Nhìn lỗi ở nhiều độ phân giải cùng lúc")
     pic(s, SF / "fig_mrstft.png", 0.6, 1.6, 12.15)
     points(s, 0.6, 5.05, 8.6, 2.0, [
-        "Cửa sổ ngắn bắt đúng thời điểm âm bắt đầu, cửa sổ dài tách rõ các hài; không cửa sổ nào làm tốt cả hai",
+        "Cửa sổ ngắn bắt đúng thời điểm âm bắt đầu, cửa sổ dài tách rõ các họa âm; không cửa sổ nào làm tốt cả hai",
         "Mọi loss của MP-SENet chỉ dùng một cửa sổ 25 ms, nên có những lỗi lọt qua",
         "P1 cộng thêm loss ở ba cửa sổ 256, 512 và 1024 điểm, trọng số 0.1"], size=15)
     box(s, 9.5, 5.15, 3.25, 1.55, fill=PLUM)

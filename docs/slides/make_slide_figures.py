@@ -412,7 +412,7 @@ def fig_mrstft():
         x[i:i + 40] += 0.35 * np.hanning(40)
     fig, axes = plt.subplots(1, 3, figsize=(11, 3.0))
     names = [(256, "FFT 256: rõ thời điểm, nhòe tần số"), (512, "FFT 512: dung hòa hai bên"),
-             (1024, "FFT 1024: rõ các hài, nhòe thời điểm")]
+             (1024, "FFT 1024: rõ các họa âm, nhòe thời điểm")]
     for ax, (n_fft, ttl) in zip(axes, names):
         Z = _stft(x[int(0.2 * sr):int(0.95 * sr)], n_fft=n_fft, hop=n_fft // 4)
         ax.imshow(np.abs(Z) ** 0.3, origin="lower", aspect="auto", cmap="magma",
