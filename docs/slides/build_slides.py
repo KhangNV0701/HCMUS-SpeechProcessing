@@ -379,16 +379,16 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
                                    "Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM · 2026"],
          size=15, color="A79DB0")
     s.notes_slide.notes_text_frame.text = (
-        "Giới thiệu nhóm và đề tài: tăng cường tiếng nói một kênh. Chúng tôi khảo sát các công trình gần đây, xây dựng "
-        "demo, cài đặt lại MP-SENet, chạy nghiên cứu ablation thay đổi từng yếu tố một và đề xuất hai cải tiến.")
+        "Giới thiệu nhóm và đề tài: tăng cường tiếng nói một kênh. Chúng tôi khảo sát các công trình gần đây, cài đặt "
+        "lại và phân tích MP-SENet, chạy nghiên cứu ablation thay đổi từng yếu tố một và đề xuất hai cải tiến.")
 
     # 2 ── agenda --------------------------------------------------------
     s = new()
-    title(s, "Nội dung", "Bốn phần của đồ án")
+    title(s, "Nội dung", "Bốn phần của bài trình bày")
     items = [("1", "Khảo sát tài liệu", "Khảo sát một số bài báo trong các năm gần đây", PLUM),
-             ("2", "Demo", "Làm sạch tiếng nói trên mô hình đã huấn luyện", MAGENTA),
+             ("2", "Phân tích MP‑SENet", "Kiến trúc và sáu hàm loss của mô hình được chọn", MAGENTA),
              ("3", "Nghiên cứu ablation", "Chạy một số ablation dựa trên bài báo gốc", CORAL),
-             ("4", "Phân tích & cải tiến", "Loss MR-STFT và perceptual contrast stretching (PCS)", AMBER)]
+             ("4", "Đề xuất cải tiến", "Loss MR-STFT và perceptual contrast stretching (PCS)", AMBER)]
     for i, (k, h, d, c) in enumerate(items):
         x = 0.6 + i * 3.08
         box(s, x, 2.0, 2.85, 3.2, fill=TINT)
@@ -533,27 +533,6 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
                                    "• PESQ thấp hơn SEMamba (3.50 so với 3.55, 3.69 khi có PCS)",
                                    "• Huấn luyện chậm vì phải tính PESQ ở mỗi bước cho metric GAN"],
          size=14, spacing=6)
-    footer(s, n)
-
-    # 11 ── demo ---------------------------------------------------------
-    s = new()
-    title(s, "Demo: mô hình của chúng tôi và mô hình chính thức", "Mọi đầu ra được chấm bằng cùng một bộ metric")
-    steps = [("Chuẩn bị", "prepare_vbd.py\n48 → 16 kHz"), ("Huấn luyện", "se.train\ncheckpoint best.pt"),
-             ("Tăng cường", "se.enhance\nwav / thư mục"), ("Chấm điểm", "PESQ, STOI, CSIG…\nscore_dir.py"),
-             ("Nghe thử", "demo.ipynb\ncác lần chạy")]
-    for i, (h, d) in enumerate(steps):
-        x = 0.6 + i * 2.5
-        box(s, x, 1.9, 2.1, 1.75, fill=TINT)
-        badge(s, x + 0.2, 2.05, str(i + 1), fill=[PLUM, MAGENTA, CORAL, AMBER, PLUM][i], d=0.45, size=15)
-        text(s, x + 0.72, 2.05, 1.36, 0.45, h, size=15, bold=True, anchor=MSO_ANCHOR.MIDDLE)
-        text(s, x + 0.2, 2.65, 1.8, 0.95, d, size=13, color=MUTED)
-        if i < len(steps) - 1:
-            arrow(s, x + 2.12, 2.78, x + 2.48, 2.78)
-    code = ("python -m se.enhance --ckpt runs/a00_baseline/checkpoints/best.pt --input noisy.wav --output out/\n"
-            "jupyter notebook notebooks/demo.ipynb   # nghe baseline so với các lần chạy ablation\n"
-            "bash scripts/demo_official_mpsenet.sh data/voicebank_demand_16k   # checkpoint chính thức (tham chiếu)")
-    box(s, 0.6, 4.0, 12.15, 1.45, fill=INK)
-    text(s, 0.85, 4.12, 11.7, 1.25, code.split("\n"), size=13, font="Courier New", color="F3E9F7")
     footer(s, n)
 
     # 9-13 ── architecture ---------------------------------------------------
@@ -845,7 +824,7 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
     s = new(dark=True)
     text(s, 0.8, 0.8, 11, 0.8, "Kết luận & hướng phát triển", size=36, bold=True, font=HEAD, color=WHITE)
     cols = [("Đã làm", ["Khảo sát 6 bài báo gần đây thuộc 3 nhóm",
-                        "Xây dựng demo làm sạch tiếng nói",
+                        "Phân tích kiến trúc và 6 hàm loss của MP-SENet",
                         "Cài đặt lại MP-SENet (2.05 M tham số); 4 ablation chính",
                         "Đề xuất MR-STFT và PCS (chưa đánh giá)"]),
             ("Rút ra", ["Bỏ Conformer là mất nhiều nhất (−0.17 PESQ)",
