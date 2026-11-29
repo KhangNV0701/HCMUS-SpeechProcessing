@@ -847,7 +847,7 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
     s = new()
     title(s, "Thành viên và phân công")
     rows = [["Thành viên", "MSHV", "Công việc", "Tỉ lệ"],
-            ["Châu Kiến Đạt", "25C15036", "Khảo sát tài liệu, demo, slide, viết báo cáo", "50%"],
+            ["Châu Kiến Đạt", "25C15036", "Khảo sát, cài đặt lại mô hình, lên ý tưởng ablation, slide, báo cáo", "50%"],
             ["Nguyễn Vĩ Khang", "25C15043", "Cài đặt lại mô hình, chạy ablation trên HPC, đánh giá, video", "50%"]]
     table(s, 0.6, 1.9, 12.15, rows, col_w=[2.6, 2.0, 6.0, 1.55], size=15, row_h=0.6)
     footer(s, n)

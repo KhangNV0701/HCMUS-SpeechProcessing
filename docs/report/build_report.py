@@ -355,7 +355,7 @@ def build(out_docx: Path, results_csv: Path, data_root: Path):
     R.p(f"Tháng {date.today().month} năm {date.today().year}", size=11, color=MUTED, after=24)
     R.p("**Thành viên nhóm và phân công**", size=12, after=4)
     R.table([["Thành viên", "MSHV", "Công việc chính", "Tỉ lệ"],
-             ["Châu Kiến Đạt", "25C15036", "Khảo sát tài liệu (Chương 3), demo (Chương 4), slide, viết báo cáo", "50%"],
+             ["Châu Kiến Đạt", "25C15036", "Khảo sát tài liệu (Chương 3), cài đặt lại mô hình, lên ý tưởng các thí nghiệm ablation, slide, viết báo cáo", "50%"],
              ["Nguyễn Vĩ Khang", "25C15043", "Cài đặt lại mô hình, chạy ablation trên HPC, đánh giá (Chương 5–8), video", "50%"]],
             [3.4, 2.6, 8.4, 1.8], size=10.5, center_from=3)
     R.p("Mã nguồn và hướng dẫn dữ liệu: https://github.com/KhangNV0701/HCMUS-SpeechProcessing", size=10, color=MUTED)
@@ -1164,8 +1164,8 @@ def build(out_docx: Path, results_csv: Path, data_root: Path):
     # ------------------------------------------------------------ appendix + refs
     R.h1("Phụ lục A  Phân công công việc")
     R.table([["Thành viên", "MSHV", "Công việc", "Tỉ lệ"],
-             ["Châu Kiến Đạt", "25C15036", "Khảo sát tài liệu (P1–P6) và so sánh, demo mô hình chính thức và notebook, "
-              "slide; viết toàn bộ báo cáo", "50%"],
+             ["Châu Kiến Đạt", "25C15036", "Khảo sát tài liệu (sáu bài báo) và so sánh; cài đặt lại mô hình; lên ý tưởng "
+              "các thí nghiệm ablation; slide; viết toàn bộ báo cáo", "50%"],
              ["Nguyễn Vĩ Khang", "25C15043", "Cài đặt lại mô hình, cấu hình, huấn luyện trên HPC, metric đánh giá, phân tích "
               "ablation, cải tiến đề xuất; quay video thuyết trình", "50%"]],
             [3.2, 2.6, 8.8, 1.8], center_from=3)
