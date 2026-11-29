@@ -450,9 +450,9 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
          size=14)
     footer(s, n)
 
-    # 5-8 ── papers ------------------------------------------------------
+    # 5-6 ── the two papers closest to MP-SENet ---------------------------
     papers = [
-        ("CMGAN: Conformer-based Metric GAN", "Abdulatif, Cao, Yang · IEEE/ACM TASLP 2024 (Q1)",
+        ("CMGAN: Conformer-based Metric GAN", "Abdulatif, Cao, Yang · IEEE/ACM TASLP 2024 (Q1) · tiền thân của MP-SENet",
          ["Dense encoder → 4 Conformer hai giai đoạn (thời gian, tần số)",
           "Decoder mask cho biên độ + decoder phức tinh chỉnh phần thực/ảo",
           "Discriminator MetricGAN học PESQ → generator tối đa hóa nó"],
@@ -460,96 +460,66 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
           "Đánh giá kỹ: khử nhiễu, khử vang, siêu phân giải"],
          ["Pha chỉ được tinh chỉnh gián tiếp", "Attention bậc hai, không causal",
           "Tính PESQ trong vòng huấn luyện rất chậm"],
-         ("3.41", "PESQ trên VB-D")),
-        ("MP-SENet: biên độ & pha song song", "Lu, Ai, Ling · Interspeech 2023 (CORE A); bản mở rộng Neural Networks 2025",
-         ["Cùng backbone, hai decoder song song: mask biên độ + pha tường minh",
-          "Decoder pha dự đoán (r, i) → atan2 cho pha không bị quấn",
-          "Loss anti-wrapping: pha tức thời, group delay, tần số tức thời"],
-         ["SOTA trong các mô hình ~2 M tham số", "Ước lượng pha tường minh đầu tiên hiệu quả",
-          "Mã nguồn + checkpoint chính thức"],
-         ["6 thành phần loss, trọng số chọn tay", "Không causal; chỉ huấn luyện với nhiễu VB-D",
-          "Metric GAN có thể overfit PESQ"],
-         ("3.50", "PESQ trên VB-D")),
-        ("SGMSE+ và StoRM: diffusion cho SE", "Richter et al. & Lemercier et al. · IEEE/ACM TASLP 2023 (Q1)",
-         ["SGMSE+: SDE trôi từ sạch → nhiễu; đảo ngược bằng predictor–corrector",
-          "Mạng score NCSN++ trong miền STFT phức",
-          "StoRM: mô hình dự đoán trước, diffusion tái tạo chi tiết sau"],
-         ["Đầu ra tự nhiên, tốt nhất trên dữ liệu lệch miền", "Cùng mô hình khử được vang",
-          "StoRM: không có tiếng thở giả, ít bước hơn"],
-         ["~60 lần gọi mạng / câu (SGMSE+)", "Ảo giác ở SNR thấp",
-          "PESQ thấp hơn SOTA discriminative"],
-         ("2.93", "PESQ trên VB-D (SGMSE+)")),
-        ("DOSE và GenSE: sinh hiệu quả & dựa trên token", "Tai et al. · NeurIPS 2023 (A*) — Yao et al. · ICLR 2025 (A*)",
-         ["DOSE: diffusion dropout + prior thích nghi → chỉ 2 bước lấy mẫu",
-          "GenSE: SE như language modelling trên token ngữ nghĩa SSL + codec",
-          "Phân cấp: nhiễu → ngữ nghĩa sạch → âm học, giữ âm sắc"],
-         ["DOSE: diffusion nhanh, tổng quát hóa tốt", "GenSE: bền vững trên bản ghi thực",
-          "Một mô hình cho nhiều loại méo"],
-         ["PESQ thấp hơn mô hình discriminative", "GenSE: lớn, giải mã autoregressive",
-          "Nguy cơ lệch nội dung / giọng"],
-         ("2", "bước lấy mẫu (DOSE)")),
+         ("3.41", "PESQ trên VB-D"),
+         "So với MP-SENet: cùng backbone và metric GAN; MP-SENet thêm decoder pha tường minh (+0.09 PESQ)."),
+        ("SEMamba: Mamba cho tăng cường tiếng nói", "Chao et al. · IEEE SLT 2024 · xây dựng trực tiếp trên MP-SENet",
+         ["Giữ nguyên khung MP-SENet: encoder, decoder biên độ + pha, các loss",
+          "Thay khối TS-Conformer bằng khối Mamba (state-space) hai chiều",
+          "Thêm perceptual contrast stretching (PCS) cho mục tiêu huấn luyện"],
+         ["Chi phí tuyến tính theo độ dài câu (attention: bậc hai)", "PESQ cao nhất trong nhóm ~2 M tham số",
+          "PCS chỉ đổi khâu huấn luyện, không tốn chi phí suy luận"],
+         ["Cần kernel CUDA riêng cho Mamba", "Vẫn không causal (hai chiều)",
+          "PCS chủ yếu được kiểm chứng bằng PESQ"],
+         ("3.69", "PESQ trên VB-D (có PCS)"),
+         "So với MP-SENet: chỉ đổi backbone (3.55) và thêm PCS (3.69); PCS là động lực cho đề xuất P2 của nhóm."),
     ]
-    for k, (h, venue, method, pros, cons, stat) in enumerate(papers):
+    for k, (h, venue, method, pros, cons, stat, link) in enumerate(papers):
         s = new()
         title(s, h, venue)
         box(s, 0.6, 1.8, 7.9, 2.05, fill=TINT)
         text(s, 0.85, 1.95, 7.4, 0.4, "Phương pháp", size=16, bold=True, color=MAGENTA)
         text(s, 0.85, 2.35, 7.4, 1.5, ["• " + m for m in method], size=15)
-        box(s, 0.6, 4.05, 3.85, 2.6, fill=WHITE, line=LINE)
+        box(s, 0.6, 4.05, 3.85, 2.2, fill=WHITE, line=LINE)
         text(s, 0.85, 4.2, 3.4, 0.4, "Ưu điểm", size=16, bold=True, color=GOOD)
-        text(s, 0.85, 4.6, 3.4, 2.0, ["• " + p for p in pros], size=14)
-        box(s, 4.65, 4.05, 3.85, 2.6, fill=WHITE, line=LINE)
+        text(s, 0.85, 4.6, 3.4, 1.6, ["• " + p for p in pros], size=14)
+        box(s, 4.65, 4.05, 3.85, 2.2, fill=WHITE, line=LINE)
         text(s, 4.9, 4.2, 3.4, 0.4, "Nhược điểm", size=16, bold=True, color=CORAL)
-        text(s, 4.9, 4.6, 3.4, 2.0, ["• " + c for c in cons], size=14)
-        box(s, 8.9, 1.8, 3.85, 4.85, fill=PLUM)
-        text(s, 9.1, 2.6, 3.45, 1.5, stat[0], size=72, bold=True, font=HEAD, color=AMBER, align=PP_ALIGN.CENTER)
-        text(s, 9.1, 4.1, 3.45, 0.5, stat[1], size=16, color=WHITE, align=PP_ALIGN.CENTER)
-        text(s, 9.1, 5.6, 3.45, 0.7, "theo số liệu tác giả công bố", size=12, italic=True, color="CDBFD6",
+        text(s, 4.9, 4.6, 3.4, 1.6, ["• " + c for c in cons], size=14)
+        text(s, 0.6, 6.38, 12.15, 0.5, [[("Liên hệ: ", {"bold": True, "color": MAGENTA}), (link, {})]], size=14)
+        box(s, 8.9, 1.8, 3.85, 4.45, fill=PLUM)
+        text(s, 9.1, 2.5, 3.45, 1.5, stat[0], size=72, bold=True, font=HEAD, color=AMBER, align=PP_ALIGN.CENTER)
+        text(s, 9.1, 4.0, 3.45, 0.5, stat[1], size=16, color=WHITE, align=PP_ALIGN.CENTER)
+        text(s, 9.1, 5.3, 3.45, 0.7, "theo số liệu tác giả công bố", size=12, italic=True, color="CDBFD6",
              align=PP_ALIGN.CENTER)
         footer(s, n)
 
-    # 9 ── comparison ----------------------------------------------------
+    # 7 ── comparison with MP-SENet ----------------------------------------
     s = new()
-    title(s, "So sánh trên VoiceBank-DEMAND", "PESQ (wb) công bố — mô hình discriminative dẫn đầu trên metric intrusive")
-    cats = ["Đầu vào nhiễu", "SGMSE+ (TASLP'23)", "MetricGAN+ (IS'21)", "CMGAN (TASLP'24)", "MP-SENet (IS'23)",
-            "SEMamba + PCS (SLT'24)"]
-    vals = [1.97, 2.93, 3.15, 3.41, 3.50, 3.69]
-    bar_chart(s, 0.6, 1.7, 7.0, 4.9, cats, vals, "PESQ trên tập test VB-D (công bố)",
-              colors=["B9AEC2", MAGENTA, PLUM, PLUM, CORAL, AMBER], vmin=1.0, vmax=4.0)
-    rows = [["Mô hình", "Loại", "Tham số", "Bước"],
-            ["MetricGAN+", "mask + metric GAN", "–", "1"],
-            ["CMGAN", "biên độ + phức", "1.83 M", "1"],
-            ["MP-SENet", "biên độ + pha", "2.05 M", "1"],
-            ["SGMSE+", "diffusion", "~65 M", "~60"],
-            ["DOSE", "diffusion", "–", "2"],
-            ["GenSE", "LM trên token", "lớn", "AR"]]
-    table(s, 7.9, 1.85, 4.85, rows, col_w=[1.35, 1.6, 0.95, 0.95], size=12, row_h=0.42, highlight_rows=(3,))
-    text(s, 7.9, 5.0, 4.85, 1.5, ["Mô hình sinh có PESQ thấp hơn nhưng tổng quát hóa tốt hơn và nghe tự nhiên hơn.",
-                                  "Chúng tôi chọn MP-SENet: chính xác nhất trên mỗi tham số, có mã nguồn chính thức, và "
-                                  "là nền tảng của các công trình sau."],
-         size=13, color=MUTED)
-    footer(s, n)
-
-    # 10 ── Vietnam ------------------------------------------------------
-    s = new()
-    title(s, "Tại Việt Nam: nhiễu được xử lý trong các bài toán khác", "Ít bài báo SE chuyên biệt ở Q1/Q2 hoặc A/A*")
-    cards = [("ASR bền vững", "Huấn luyện ASR tiếng Việt với nhiễu tăng cường, ví dụ trộn 2,000 giờ nhiễu thực tế vào "
-                              "kho 200 giờ (Tạp chí Khoa học, 2025)."),
-             ("Làm sạch dữ liệu TTS", "Các hệ thống TTS tại VLSP 2020/2021 khử nhiễu bản ghi thu thập trước khi huấn luyện."),
-             ("Khoảng trống còn mở", "Chưa có benchmark SE tiếng Việt công khai kiểu VB-D; ngôn ngữ có thanh điệu → sai "
-                                     "lệch pha/cao độ quan trọng hơn.")]
-    for i, (h, d) in enumerate(cards):
-        y = 1.8 + i * 1.62
-        box(s, 0.6, y, 7.6, 1.4, fill=TINT)
-        badge(s, 0.85, y + 0.42, str(i + 1), fill=[PLUM, MAGENTA, CORAL][i], d=0.55, size=18)
-        text(s, 1.65, y + 0.15, 6.35, 0.4, h, size=17, bold=True, font=HEAD)
-        text(s, 1.65, y + 0.55, 6.35, 0.85, d, size=14, color=MUTED)
-    box(s, 8.6, 1.8, 4.15, 4.64, fill=PLUM)
-    text(s, 8.9, 2.05, 3.6, 4.2, [[("Cơ hội", {"bold": True, "size": 20, "color": AMBER, "font": HEAD})],
-                                  [("Một mô hình nhỏ với pha tường minh như MP-SENet là ứng viên tốt làm khâu tiền xử lý "
-                                    "cho các pipeline ASR / TTS tiếng Việt.", {"color": WHITE, "size": 15})],
-                                  [("Bước tiếp theo: xây dựng tập nhiễu–sạch tiếng Việt (ví dụ VIVOS + DEMAND / MUSAN) "
-                                    "và fine-tune.", {"color": "E6DDEB", "size": 15})]], spacing=12)
+    title(s, "So sánh với phương pháp đang làm", "PESQ (wb) trên tập test VoiceBank-DEMAND · cùng benchmark, cùng cỡ ~2 M tham số")
+    ours = None
+    if results:
+        b = next((r for r in results if r["run"] == "a00_baseline"), None)
+        ours = float(fnum(b["pesq"], 3)) if b else None
+    cats = ["Đầu vào nhiễu", "CMGAN (TASLP'24)", "MP-SENet (IS'23)", "SEMamba (SLT'24)", "SEMamba + PCS"]
+    vals = [1.97, 3.41, 3.50, 3.55, 3.69]
+    cols = ["B9AEC2", PLUM, CORAL, PLUM, AMBER]
+    if ours:
+        cats.append("Của nhóm (5 epoch)")
+        vals.append(ours)
+        cols.append(GOOD)
+    bar_chart(s, 0.6, 1.7, 7.0, 4.9, cats, vals, "PESQ trên tập test VB-D", colors=cols, vmin=1.0, vmax=4.0,
+              fmt="0.00" if not ours else "0.000")
+    rows = [["Mô hình", "Backbone", "Pha", "Tham số"],
+            ["CMGAN", "Conformer", "gián tiếp", "1.83 M"],
+            ["MP-SENet", "Conformer", "tường minh", "2.05 M"],
+            ["SEMamba", "Mamba", "tường minh", "~2 M"],
+            ["Của nhóm", "Conformer", "tường minh", "2.05 M"]]
+    table(s, 7.9, 1.85, 4.85, rows, col_w=[1.35, 1.3, 1.25, 0.95], size=13, row_h=0.45, highlight_rows=(2,))
+    text(s, 7.9, 4.35, 4.85, 2.3, ["CMGAN → MP-SENet: thêm decoder pha tường minh.",
+                                  "MP-SENet → SEMamba: đổi backbone sang Mamba, thêm PCS.",
+                                  "Bản của nhóm chỉ huấn luyện 5 epoch nên thấp hơn số liệu công bố; dùng để so sánh "
+                                  "giữa các ablation."],
+         size=13, color=MUTED, spacing=6)
     footer(s, n)
 
     # 11 ── demo ---------------------------------------------------------
