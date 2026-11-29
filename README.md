@@ -48,7 +48,7 @@ se-ablation/
 │   ├── score_dir.py            # chấm điểm một thư mục wav đã tăng cường bằng metric của nhóm
 │   └── demo_official_mpsenet.sh
 ├── slurm/                      # script sbatch cho HPC (chạy đơn, job array, DDP, baseline đầu vào nhiễu)
-├── notebooks/demo.ipynb        # nghe + spectrogram + metric cho một vài câu
+├── notebooks/demo.ipynb        # đã chạy sẵn: nghe trước/sau + spectrogram cho một vài câu
 ├── docs/                       # khảo sát tài liệu, thiết kế ablation, báo cáo, slide
 ├── results/                    # kết quả tổng hợp (điền sau khi huấn luyện)
 └── tests/                      # unit test pytest (kích thước tensor, loss, metric, cấu hình)
@@ -131,6 +131,8 @@ jupyter notebook notebooks/demo.ipynb
 # mã nguồn + checkpoint chính thức của MP-SENet, chấm bằng bộ metric của nhóm (tham chiếu)
 bash scripts/demo_official_mpsenet.sh data/voicebank_demand_16k
 ```
+
+`notebooks/demo.ipynb` đã được chạy sẵn: mở trên GitHub là thấy trình phát âm thanh (bản nhiễu, bản đã làm sạch, bản sạch) và spectrogram. Các file âm thanh đã lọc nằm trong [`assets/samples/`](assets/samples/), ví dụ `p232_001_noisy.wav` và `p232_001_enhanced_a00.wav` (dữ liệu gốc: VoiceBank-DEMAND, CC BY 4.0).
 
 ## 6. Các thí nghiệm
 
