@@ -165,8 +165,8 @@ Bảng kết quả được sinh vào `results/ablation_results.md` sau khi các
 | a03 | decoder chỉ biên độ (pha nhiễu) | 3.078 | −0.095 | 4.44 | 3.69 | 3.82 | 0.946 | 18.74 | 1.67 |
 | a04 | BiLSTM thay cho Conformer | 3.006 | −0.166 | 4.26 | 3.63 | 3.68 | 0.943 | 18.51 | 1.75 |
 
-Mọi ablation đều làm giảm chất lượng. Mức độ quan trọng: Conformer > metric GAN > decoder pha > loss pha (−0.036,
-chưa kết luận được). Đường PESQ validation vẫn đang tăng ở epoch 5 nên các mô hình chưa hội tụ. Hai đề xuất p01, p02
+Mọi ablation đều làm giảm chất lượng. Mức độ quan trọng: Conformer > metric GAN > decoder pha > loss pha. Vì mới
+huấn luyện 5 epoch với một seed và đường PESQ validation vẫn đang tăng, thứ tự này chưa chắc chắn. Hai đề xuất p01, p02
 đã được cài đặt nhưng chưa được đánh giá do hết thời gian tính toán. Số liệu gốc: `results/ablation_results.csv`,
 `results/val_curves.csv`; phân tích chi tiết ở Mục 6.5 của báo cáo.
 

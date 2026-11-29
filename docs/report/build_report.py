@@ -711,7 +711,8 @@ def build(out_docx: Path, results_csv: Path, data_root: Path):
         R.p("**Tổng quan.** Sau chỉ 5 epoch, baseline đạt PESQ 3.172, STOI 0.949 và SI-SDR 19.1 dB: cao hơn đầu vào "
             "nhiễu (PESQ 1.97 theo công bố) hơn 1.2 điểm PESQ, dù còn thấp hơn 3.50 của bài báo vốn được huấn luyện "
             "lâu hơn nhiều. **Mọi ablation đều làm giảm chất lượng**, tức cả bốn thành phần được kiểm tra đều có đóng "
-            "góp. Xếp theo mức độ quan trọng:")
+            "góp. Từ đó chúng tôi kết luận thứ tự mức độ quan trọng như sau (lưu ý: chỉ sau 5 epoch, xem phần Hạn "
+            "chế):")
         R.bullets([
             "**Backbone Conformer (a04, −0.166 PESQ).** Thay Conformer bằng BiLSTM gây mức giảm lớn nhất, rõ nhất ở "
             "CSIG (−0.18) và COVL (−0.19), tức tiếng nói bị méo nhiều hơn. Đường validation của a04 thấp hơn hẳn ngay "
@@ -725,17 +726,18 @@ def build(out_docx: Path, results_csv: Path, data_root: Path):
             "**Decoder pha (a03, −0.095 PESQ).** Dùng lại pha nhiễu làm giảm PESQ và SI-SDR (−0.38 dB), xác nhận luận "
             "điểm chính của MP-SENet: ước lượng pha tường minh có ích. Cần lưu ý a03 ít hơn 0.38 M tham số vì bỏ hẳn "
             "decoder pha, nên một phần chênh lệch có thể đến từ dung lượng mô hình.",
-            "**Loss pha anti-wrapping (a02, −0.036 PESQ).** Mức giảm nằm dưới ngưỡng 0.05 nên chưa kết luận được; CSIG "
-            "và SI-SDR gần như bằng baseline. So với a03, kết quả gợi ý rằng *đường đi* pha tường minh trong kiến trúc "
-            "quan trọng hơn bản thân các loss pha: khi không có loss pha, decoder pha vẫn được giám sát gián tiếp qua "
-            "loss phức, loss thời gian và loss nhất quán STFT."])
+            "**Loss pha anti-wrapping (a02, −0.036 PESQ).** Đây là thành phần ảnh hưởng ít nhất; CSIG và SI-SDR gần "
+            "như bằng baseline. So với a03, có thể thấy *đường đi* pha tường minh trong kiến trúc quan trọng hơn bản "
+            "thân các loss pha: khi không có loss pha, decoder pha vẫn được giám sát gián tiếp qua loss phức, loss "
+            "thời gian và loss nhất quán STFT."])
         R.p("**Hạn chế.**")
         R.bullets([
             "Mỗi cấu hình chỉ chạy một seed và 5 epoch. Đường validation của mọi lần chạy vẫn đang tăng ở epoch 5 "
             + (f"(Hình {vc_fig})" if (FIG / "fig_val_curves.png").exists() else "")
-            + ", nên thứ tự có thể thay đổi khi huấn luyện đủ lâu.",
-            "Chênh lệch khoảng ±0.03 PESQ nằm trong dao động giữa các lần chạy trên benchmark này; với các trường hợp "
-            "sát nhau như a02, cần thêm 2–3 seed và kiểm định cặp (paired test) trên điểm từng câu (`per_file.csv`).",
+            + ". Vì vậy thứ tự trên **chưa chắc chắn** và có thể thay đổi khi huấn luyện đủ lâu.",
+            "Chênh lệch khoảng ±0.03 PESQ nằm trong dao động giữa các lần chạy trên benchmark này, nên vị trí của a02 "
+            "(−0.036) là kém chắc chắn nhất; để khẳng định cần thêm 2–3 seed và kiểm định cặp (paired test) trên điểm "
+            "từng câu (`per_file.csv`).",
             "Dòng đầu vào nhiễu trong Bảng kết quả lấy từ số liệu công bố của benchmark, không do chúng tôi đo lại.",
             "Hai cải tiến đề xuất (Chương 7) chưa được đánh giá."])
     else:
@@ -837,8 +839,8 @@ def build(out_docx: Path, results_csv: Path, data_root: Path):
         "điều kiện chưa gặp.")
     R.p("Kết quả ablation sau 5 epoch cho thấy **backbone Conformer** (−0.166 PESQ khi thay bằng BiLSTM) và **metric "
         "GAN** (−0.123 PESQ, đồng thời giảm SI-SDR) là hai thành phần đóng góp nhiều nhất, tiếp theo là **decoder pha "
-        "tường minh** (−0.095). Các loss pha anti-wrapping chỉ có ảnh hưởng nhỏ (−0.036, chưa kết luận được) khi các "
-        "loss khác vẫn giám sát pha gián tiếp. Nếu cần một mô hình nhẹ hơn, bỏ loss pha là lựa chọn ít rủi ro nhất, "
+        "tường minh** (−0.095). Các loss pha anti-wrapping ảnh hưởng ít nhất (−0.036) vì các loss khác vẫn giám sát "
+        "pha gián tiếp. Do mới huấn luyện 5 epoch với một seed, thứ tự này chưa chắc chắn. Nếu cần một mô hình nhẹ hơn, bỏ loss pha là lựa chọn ít rủi ro nhất, "
         "còn thay Conformer bằng BiLSTM nhanh gấp đôi nhưng mất nhiều chất lượng nhất.")
     R.p("Chúng tôi đã cài đặt lại MP-SENet, xây dựng một framework ablation tái lập được hoàn toàn, chạy bốn ablation "
         "một yếu tố cho các ý tưởng chính (sáu ablation khác đã sẵn sàng để chạy), và đề xuất hai cải tiến chỉ ở khâu "
