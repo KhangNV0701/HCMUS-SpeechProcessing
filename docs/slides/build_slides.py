@@ -160,8 +160,6 @@ def title(slide, t, subtitle=None, dark=False):
 
 
 def footer(slide, n, dark=False):
-    text(slide, 0.6, H - 0.42, 8, 0.3, "Tăng cường tiếng nói · Đồ án cuối kỳ · Xử lý tiếng nói", size=10,
-         color="A79DB0" if dark else MUTED)
     text(slide, W - 1.4, H - 0.42, 0.8, 0.3, str(n), size=10, color="A79DB0" if dark else MUTED,
          align=PP_ALIGN.RIGHT)
 
@@ -373,17 +371,13 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
 
     # 1 ── title ---------------------------------------------------------
     s = new(dark=True)
-    text(s, 0.8, 1.6, 9.5, 0.5, "XỬ LÝ TIẾNG NÓI · ĐỒ ÁN CUỐI KỲ · HƯỚNG NGHIÊN CỨU", size=14, color=AMBER, bold=True)
-    text(s, 0.8, 2.15, 11.5, 1.9, ["Tăng cường tiếng nói:", "khảo sát và nghiên cứu ablation MP-SENet"], size=42,
+    text(s, 0.8, 1.8, 9.5, 0.5, "XỬ LÝ TIẾNG NÓI", size=16, color=AMBER, bold=True)
+    text(s, 0.8, 2.35, 11.5, 1.9, ["Tăng cường tiếng nói:", "khảo sát và nghiên cứu ablation MP-SENet"], size=42,
          bold=True, font=HEAD, color=WHITE, spacing=0)
-    text(s, 0.8, 4.25, 11, 0.5, "Điều gì thực sự quan trọng trong một mô hình khử nhiễu biên độ–pha hiện đại?",
-         size=20, italic=True, color="D9CFE0")
-    text(s, 0.8, 5.25, 11.5, 1.2, ["Châu Kiến Đạt (25C15036)   ·   Nguyễn Vĩ Khang (25C15043)",
+    text(s, 0.8, 4.75, 11.5, 1.2, ["Châu Kiến Đạt (25C15036)   ·   Nguyễn Vĩ Khang (25C15043)",
                                    "Giảng viên: PGS.TS. Đinh Điền, TS. Châu Thành Đức",
-                                   "Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM · Chương trình Thạc sĩ · 2026"],
-         size=14, color="A79DB0")
-    for i, c in enumerate([PLUM, MAGENTA, CORAL, AMBER]):
-        badge(s, 11.0 + 0.42 * i, 1.55, "", fill=c, d=0.3)
+                                   "Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM · 2026"],
+         size=15, color="A79DB0")
     s.notes_slide.notes_text_frame.text = (
         "Giới thiệu nhóm và đề tài: tăng cường tiếng nói một kênh. Chúng tôi khảo sát các công trình gần đây, xây dựng "
         "demo, cài đặt lại MP-SENet, chạy nghiên cứu ablation thay đổi từng yếu tố một và đề xuất hai cải tiến.")
@@ -391,17 +385,16 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
     # 2 ── agenda --------------------------------------------------------
     s = new()
     title(s, "Nội dung", "Bốn phần của đồ án")
-    items = [("1", "Khảo sát tài liệu", "6 bài báo 2023–2025, Q1 / A / A*: phương pháp, ưu và nhược điểm", "30%", PLUM),
-             ("2", "Demo", "Làm sạch tiếng nói bằng mô hình đã huấn luyện, so với checkpoint chính thức", "20%", MAGENTA),
-             ("3", "Nghiên cứu ablation", "4 ablation một yếu tố của MP-SENet trên VoiceBank-DEMAND", "30%", CORAL),
-             ("4", "Phân tích & cải tiến", "Loss MR-STFT và perceptual contrast stretching (PCS)", "20%", AMBER)]
-    for i, (k, h, d, pct, c) in enumerate(items):
+    items = [("1", "Khảo sát tài liệu", "Khảo sát một số bài báo trong các năm gần đây", PLUM),
+             ("2", "Demo", "Làm sạch tiếng nói trên mô hình đã huấn luyện", MAGENTA),
+             ("3", "Nghiên cứu ablation", "Chạy một số ablation dựa trên bài báo gốc", CORAL),
+             ("4", "Phân tích & cải tiến", "Loss MR-STFT và perceptual contrast stretching (PCS)", AMBER)]
+    for i, (k, h, d, c) in enumerate(items):
         x = 0.6 + i * 3.08
-        box(s, x, 1.95, 2.85, 4.3, fill=TINT)
-        badge(s, x + 0.3, 2.25, k, fill=c, d=0.62, size=20)
-        text(s, x + 0.3, 3.1, 2.35, 0.9, h, size=20, bold=True, font=HEAD)
-        text(s, x + 0.3, 4.05, 2.35, 1.4, d, size=14, color=MUTED)
-        text(s, x + 0.3, 5.45, 2.35, 0.6, pct, size=28, bold=True, color=c)
+        box(s, x, 2.0, 2.85, 3.2, fill=TINT)
+        badge(s, x + 0.3, 2.3, k, fill=c, d=0.62, size=20)
+        text(s, x + 0.3, 3.15, 2.35, 0.9, h, size=21, bold=True, font=HEAD)
+        text(s, x + 0.3, 4.15, 2.35, 1.6, d, size=16, color=MUTED)
     footer(s, n)
 
     # 3 ── problem -------------------------------------------------------
