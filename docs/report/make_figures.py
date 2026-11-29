@@ -297,7 +297,7 @@ def fig_pcs():
 def fig_pipeline():
     fig, ax = canvas(11, 2.3, (0, 11), (0, 2.3))
     steps = [("Chuẩn bị", "tải VB-D\n48 → 16 kHz", PLUM), ("Cấu hình", "base.yaml +\nmột thay đổi", MAGENTA),
-             ("Huấn luyện", "SLURM array\n7 lần chạy", CORAL), ("Đánh giá", "824 file test\n8 metric", AMBER),
+             ("Huấn luyện", "SLURM array\nGPU P100", CORAL), ("Đánh giá", "824 file test\n8 metric", AMBER),
              ("Tổng hợp", "CSV · bảng\nbiểu đồ", PLUM), ("Báo cáo", "slide & báo cáo\ntự điền", MAGENTA)]
     for i, (h, d, c) in enumerate(steps):
         x = 0.1 + i * 1.83
@@ -350,7 +350,7 @@ def fig_results(rows):
     ax.set_yticks(y, labels, fontsize=9.5)
     ax.set_xlim(min(vals) - 0.15, max(vals) + 0.08)
     ax.set_xlabel("PESQ (wide-band) trên tập test")
-    ax.set_title("Ablation và đề xuất (nét đứt = baseline đầy đủ)", loc="left")
+    ax.set_title("Kết quả ablation trên tập test (nét đứt = baseline đầy đủ)", loc="left")
     ax.grid(axis="x", color="#ECE6EF")
     ax.set_axisbelow(True)
     save(fig, "fig_results.png")
@@ -372,7 +372,33 @@ def make_all(results_csv: Path, data_root: Path | None):
     rows = load_results(results_csv)
     if rows:
         fig_results(rows)
+    curves = results_csv.with_name("val_curves.csv")
+    if curves.exists():
+        fig_val_curves(curves)
     return rows
+
+
+def fig_val_curves(path: Path):
+    """Validation PESQ after every epoch (results/val_curves.csv: run, epoch, val_pesq, sec_per_epoch)."""
+    with open(path, encoding="utf-8") as f:
+        data = list(csv.DictReader(f))
+    runs = list(dict.fromkeys(r["run"] for r in data))
+    style = {"a00": (AMBER, "-", 3.0), "a01": (MAGENTA, "--", 2.0), "a02": (PLUM, ":", 2.2),
+             "a03": (CORAL, "-.", 2.0), "a04": (GREY, "--", 2.0)}
+    fig, ax = plt.subplots(figsize=(8, 3.4))
+    for run in runs:
+        pts = [(int(r["epoch"]), float(r["val_pesq"])) for r in data if r["run"] == run]
+        key = run.split("_")[0]
+        c, ls, lw = style.get(key, (MUTED, "-", 1.8))
+        ax.plot([p[0] for p in pts], [p[1] for p in pts], color=c, ls=ls, lw=lw, marker="o", ms=4,
+                label=f"{key}  {VI_DESC.get(key, run)}")
+    ax.set_xlabel("epoch")
+    ax.set_ylabel("PESQ validation")
+    ax.set_xticks(range(1, max(int(r["epoch"]) for r in data) + 1))
+    ax.set_title("PESQ trên tập validation sau mỗi epoch (vẫn đang tăng ở epoch 5)", loc="left")
+    ax.grid(color="#ECE6EF")
+    ax.legend(frameon=False, fontsize=8.5, loc="lower right")
+    save(fig, "fig_val_curves.png")
 
 
 if __name__ == "__main__":

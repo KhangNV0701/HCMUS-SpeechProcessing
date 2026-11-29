@@ -327,6 +327,12 @@ FUTURE_ABLATIONS = [
 ]
 
 
+# Noisy-input reference row: the standard VoiceBank-DEMAND figures reported in the literature
+# (we did not re-measure it), used when results/ has no "noisy" run.
+NOISY_LIT = {"run": "noisy", "pesq": "1.97", "csig": "3.35", "cbak": "2.44", "covl": "2.63", "stoi": "0.91",
+             "si_sdr": "", "n_params_M": "", "rtf": ""}
+
+
 def build(out_docx: Path, results_csv: Path, data_root: Path):
     rows = make_figures.make_all(results_csv, data_root)
     R = Report()
@@ -374,16 +380,20 @@ def build(out_docx: Path, results_csv: Path, data_root: Path):
         "đã được cài đặt sẵn và để lại cho hướng phát triển.",
         "**Cải tiến (Chương 7).** Chúng tôi đề xuất hai thay đổi chỉ ở khâu huấn luyện, không tốn thêm chi phí suy "
         "luận: loss STFT đa phân giải (multi-resolution STFT) và perceptual contrast stretching (PCS) cho mục tiêu "
-        "huấn luyện.",
+        "huấn luyện. Cả hai đã được cài đặt và kiểm thử, nhưng do hết thời gian tính toán nên chưa được huấn luyện "
+        "và đánh giá.",
     ])
     if rows:
         base = next((r for r in rows if r["run"] == "a00_baseline"), None)
-        best = max((r for r in rows if r["run"] != "noisy" and r.get("pesq")), key=lambda r: float(r["pesq"]))
-        noisy = next((r for r in rows if r["run"] == "noisy"), None)
+        noisy = next((r for r in rows if r["run"] == "noisy"), NOISY_LIT)
+        abl = sorted([r for r in rows if r["run"].startswith("a") and r is not base], key=lambda r: float(r["pesq"]))
+        order = " > ".join(f"{vi_desc(r)} ({r['run'].split('_')[0]}, {float(r['pesq']) - float(base['pesq']):+.3f})"
+                           for r in abl) if base else ""
         R.callout("Kết quả chính", [
-            (f"Baseline của chúng tôi đạt **PESQ {fnum(base['pesq'], 3)}** trên tập test VoiceBank-DEMAND"
-             + (f" (đầu vào nhiễu: {fnum(noisy['pesq'], 2)})." if noisy else ".")) if base else "",
-            f"Lần chạy tốt nhất: **{best['run'].split('_')[0]}** ({vi_desc(best)}), PESQ {fnum(best['pesq'], 3)}."])
+            (f"Sau chỉ 5 epoch, baseline đạt **PESQ {fnum(base['pesq'], 3)}**, STOI {fnum(base['stoi'], 3)} và "
+             f"SI-SDR {fnum(base['si_sdr'], 1)} dB trên tập test VoiceBank-DEMAND (đầu vào nhiễu: PESQ "
+             f"{fnum(noisy['pesq'], 2)}; bài báo: 3.50 sau khi huấn luyện đầy đủ).") if base else "",
+            f"Mọi ablation đều làm giảm chất lượng. Thứ tự theo mức giảm PESQ: {order}."])
     else:
         R.callout("Trạng thái thí nghiệm",
                   "Toàn bộ mã nguồn, cấu hình và script chạy job đã sẵn sàng. Các bảng kết quả ở Chương 6 và 7 sẽ "
@@ -410,7 +420,7 @@ def build(out_docx: Path, results_csv: Path, data_root: Path):
                "Xây dựng demo làm sạch tiếng nói và so sánh với mô hình chính thức của MP-SENet (Chương 4).",
                "Cài đặt lại MP-SENet và giải thích từng thành phần một cách dễ hiểu (Chương 5).",
                "Thiết kế và chạy nghiên cứu ablation thay đổi từng yếu tố một (Chương 6).",
-               "Đề xuất và thử nghiệm hai cải tiến (Chương 7).",
+               "Đề xuất và cài đặt hai cải tiến; việc đánh giá được để lại do hết thời gian (Chương 7).",
                "Đóng gói toàn bộ thành một repository có thể tái lập (Chương 8)."], numbered=True)
 
     # ------------------------------------------------------------ 2 background
@@ -631,7 +641,7 @@ def build(out_docx: Path, results_csv: Path, data_root: Path):
              ["Tần số lấy mẫu / STFT", "16 kHz; FFT 400, hop 100, cửa sổ Hann 400 (25 ms / 6.25 ms)"],
              ["Đoạn huấn luyện", "cắt ngẫu nhiên 2 s, batch size 4"],
              ["Optimizer", "AdamW, learning rate 5·10⁻⁴, β = (0.8, 0.99); learning rate × 0.99 sau mỗi epoch"],
-             ["Thời lượng huấn luyện", "5 epoch cho mọi lần chạy (giới hạn tài nguyên); xem Mục 6.2"],
+             ["Thời lượng huấn luyện", "5 epoch cho mọi lần chạy (giới hạn tài nguyên), một GPU NVIDIA P100; xem Mục 6.2"],
              ["Kích thước mô hình", "64 kênh, 4 khối TS-Conformer, 4 attention head, kernel tích chập 31"],
              ["Chọn mô hình", "PESQ tốt nhất trên tập người nói validation được tách riêng"],
              ["Chuẩn hóa đầu vào", "mỗi câu nhiễu được chuẩn hóa về RMS đơn vị; đầu ra được scale ngược lại"]],
@@ -649,11 +659,12 @@ def build(out_docx: Path, results_csv: Path, data_root: Path):
     R.h2("6.2  Quy trình")
     R.p("Mỗi lần chạy huấn luyện **5 epoch**, ngắn hơn nhiều so với bài báo, nên điểm tuyệt đối thấp hơn PESQ 3.50 đã "
         "công bố. Vì mọi lần chạy có cùng ngân sách, seed và quy tắc chọn mô hình, *chênh lệch* giữa các lần chạy vẫn là "
-        "một phép so sánh công bằng; các chênh lệch nhỏ cần được đọc thận trọng (Mục 6.5).")
+        "một phép so sánh công bằng; các chênh lệch nhỏ cần được đọc thận trọng (Mục 6.5). Các lần chạy được "
+        "thực hiện lần lượt trên một GPU NVIDIA P100 của cụm HPC, mất khoảng 47–61 phút mỗi epoch.")
     R.figure("fig_split.png", "Chia dữ liệu. Hai người nói trong tập huấn luyện được tách ra làm validation, nên tập "
              "test chỉ được dùng một lần, cho kết quả cuối cùng. (Mã gốc chọn mô hình trên tập test, làm kết quả bị "
              "thổi phồng nhẹ.)", width_cm=14)
-    R.figure("fig_pipeline.png", "Quy trình thí nghiệm. Mỗi cấu hình kế thừa `base.yaml` và đổi một khóa; 7 lần chạy "
+    R.figure("fig_pipeline.png", "Quy trình thí nghiệm. Mỗi cấu hình kế thừa `base.yaml` và đổi một khóa; các lần chạy "
              "được gửi thành một SLURM job array; kết quả được tổng hợp thành bảng và hình.", width_cm=15.5)
     R.h2("6.3  Các thí nghiệm")
     R.table([["ID", "Thay đổi", "Câu hỏi cần trả lời"]] + [list(a) for a in ABLATIONS],
@@ -663,6 +674,9 @@ def build(out_docx: Path, results_csv: Path, data_root: Path):
         base = next((r for r in rows if r["run"] == "a00_baseline"), None)
         trows = [["Lần chạy", "Mô tả", "PESQ", "ΔPESQ", "CSIG", "CBAK", "COVL", "STOI", "SI-SDR"]]
         hl = []
+        if not any(r["run"] == "noisy" for r in rows):
+            trows.append(["noisy", "Đầu vào nhiễu (số liệu công bố)", NOISY_LIT["pesq"], "–", NOISY_LIT["csig"],
+                          NOISY_LIT["cbak"], NOISY_LIT["covl"], NOISY_LIT["stoi"], "–"])
         for r in rows:
             if r["run"].startswith("p"):
                 continue
@@ -673,13 +687,16 @@ def build(out_docx: Path, results_csv: Path, data_root: Path):
                 hl.append(len(trows) - 1)
         R.table(trows, [1.4, 4.8, 1.5, 1.5, 1.4, 1.4, 1.4, 1.5, 1.5], highlight=tuple(hl), size=9,
                 caption="Kết quả ablation trên 824 câu test. ΔPESQ so với baseline đầy đủ (a00).")
-        R.figure("fig_results.png", "PESQ của từng lần chạy. Đường nét đứt là baseline đầy đủ; cột xanh lá là các cải "
-                 "tiến đề xuất.")
+        R.figure("fig_results.png", "PESQ của từng lần chạy trên tập test. Đường nét đứt là baseline đầy đủ (a00).")
+        if (FIG / "fig_val_curves.png").exists() and results_csv.with_name("val_curves.csv").exists():
+            vc_fig = R.figure("fig_val_curves.png", "PESQ trên tập validation (p226, p287) sau mỗi epoch. Mọi đường "
+                              "vẫn đang đi lên ở epoch 5, nên các mô hình chưa hội tụ.")
         if base:
             ab = sorted([r for r in rows if r["run"].startswith("a") and r is not base], key=lambda r: float(r["pesq"]))
-            R.p("**Các thành phần mà khi bỏ đi gây thiệt hại nhiều nhất:**")
+            R.p("**Các thành phần mà khi bỏ đi gây thiệt hại nhiều nhất (theo ΔPESQ):**")
             R.bullets([f"**{r['run'].split('_')[0]}** ({vi_desc(r)}): "
-                       f"{float(r['pesq']) - float(base['pesq']):+.3f} PESQ" for r in ab[:3]])
+                       f"{float(r['pesq']) - float(base['pesq']):+.3f} PESQ, "
+                       f"{float(r['si_sdr']) - float(base['si_sdr']):+.2f} dB SI-SDR" for r in ab])
     else:
         R.table([["Lần chạy", "Mô tả", "PESQ", "ΔPESQ", "CSIG", "CBAK", "COVL", "STOI", "SI-SDR"],
                  ["noisy", VI_DESC["noisy"], *["TBD"] * 7], ["a00", VI_DESC["a00"], *["TBD"] * 7]] +
@@ -689,7 +706,40 @@ def build(out_docx: Path, results_csv: Path, data_root: Path):
         R.callout("Đang chờ kết quả", "Các lần huấn luyện đang chạy trên cụm HPC. Sau khi chạy "
                   "`scripts/collect_results.py`, build lại báo cáo này sẽ điền bảng, thêm hình kết quả và liệt kê các "
                   "thành phần quan trọng nhất.")
-    R.h2("6.5  Kỳ vọng và cách đọc các con số")
+    if rows:
+        R.h2("6.5  Phân tích kết quả")
+        R.p("**Tổng quan.** Sau chỉ 5 epoch, baseline đạt PESQ 3.172, STOI 0.949 và SI-SDR 19.1 dB: cao hơn đầu vào "
+            "nhiễu (PESQ 1.97 theo công bố) hơn 1.2 điểm PESQ, dù còn thấp hơn 3.50 của bài báo vốn được huấn luyện "
+            "lâu hơn nhiều. **Mọi ablation đều làm giảm chất lượng**, tức cả bốn thành phần được kiểm tra đều có đóng "
+            "góp. Xếp theo mức độ quan trọng:")
+        R.bullets([
+            "**Backbone Conformer (a04, −0.166 PESQ).** Thay Conformer bằng BiLSTM gây mức giảm lớn nhất, rõ nhất ở "
+            "CSIG (−0.18) và COVL (−0.19), tức tiếng nói bị méo nhiều hơn. Đường validation của a04 thấp hơn hẳn ngay "
+            "từ epoch đầu (1.97 so với 2.27) và vẫn kém nhất ở epoch 5: attention giúp mô hình học nhanh hơn và tốt "
+            "hơn. Đổi lại, bản BiLSTM nhỏ hơn (1.75 M so với 2.05 M tham số) và suy luận nhanh gần gấp đôi "
+            "(RTF 0.022 so với 0.040).",
+            "**Metric GAN (a01, −0.123 PESQ).** Bỏ discriminator làm PESQ, CBAK và COVL giảm khoảng 0.1, và trái với "
+            "giả thuyết ban đầu, SI-SDR cũng giảm 0.54 dB. Như vậy ở ngân sách này GAN không chỉ “học tủ” theo PESQ mà "
+            "còn cải thiện độ trung thực dạng sóng. STOI gần như không đổi (0.948 so với 0.949). Bỏ GAN giúp mỗi epoch "
+            "nhanh hơn khoảng 16% (51 so với 61 phút) vì không phải tính PESQ cho discriminator.",
+            "**Decoder pha (a03, −0.095 PESQ).** Dùng lại pha nhiễu làm giảm PESQ và SI-SDR (−0.38 dB), xác nhận luận "
+            "điểm chính của MP-SENet: ước lượng pha tường minh có ích. Cần lưu ý a03 ít hơn 0.38 M tham số vì bỏ hẳn "
+            "decoder pha, nên một phần chênh lệch có thể đến từ dung lượng mô hình.",
+            "**Loss pha anti-wrapping (a02, −0.036 PESQ).** Mức giảm nằm dưới ngưỡng 0.05 nên chưa kết luận được; CSIG "
+            "và SI-SDR gần như bằng baseline. So với a03, kết quả gợi ý rằng *đường đi* pha tường minh trong kiến trúc "
+            "quan trọng hơn bản thân các loss pha: khi không có loss pha, decoder pha vẫn được giám sát gián tiếp qua "
+            "loss phức, loss thời gian và loss nhất quán STFT."])
+        R.p("**Hạn chế.**")
+        R.bullets([
+            "Mỗi cấu hình chỉ chạy một seed và 5 epoch. Đường validation của mọi lần chạy vẫn đang tăng ở epoch 5 "
+            + (f"(Hình {vc_fig})" if (FIG / "fig_val_curves.png").exists() else "")
+            + ", nên thứ tự có thể thay đổi khi huấn luyện đủ lâu.",
+            "Chênh lệch khoảng ±0.03 PESQ nằm trong dao động giữa các lần chạy trên benchmark này; với các trường hợp "
+            "sát nhau như a02, cần thêm 2–3 seed và kiểm định cặp (paired test) trên điểm từng câu (`per_file.csv`).",
+            "Dòng đầu vào nhiễu trong Bảng kết quả lấy từ số liệu công bố của benchmark, không do chúng tôi đo lại.",
+            "Hai cải tiến đề xuất (Chương 7) chưa được đánh giá."])
+    else:
+        R.h2("6.5  Kỳ vọng và cách đọc các con số")
     R.bullets(["**a03 (pha nhiễu)** được kỳ vọng gây một trong những mức giảm lớn nhất, vì pha tường minh là đóng góp "
                "chính của bài báo. Khác biệt thường *nghe* thấy rõ hơn (tiếng rè, giống robot) là thấy trong PESQ.",
                "**a01 (không GAN)** được kỳ vọng làm giảm PESQ nhưng có thể *tăng* SI-SDR: discriminator tối ưu chất "
@@ -701,7 +751,7 @@ def build(out_docx: Path, results_csv: Path, data_root: Path):
                "Chênh lệch khoảng **±0.03 PESQ** nằm trong dao động giữa các lần chạy trên benchmark này. Với các trường "
                "hợp sát nhau, nên chạy lại với 2–3 seed và làm kiểm định cặp (paired test) trên điểm từng câu "
                "(`per_file.csv`). Sau chỉ 5 epoch mô hình vẫn đang cải thiện, nên chúng tôi coi các chênh lệch dưới "
-               "khoảng 0.05 PESQ là chưa kết luận được."])
+               "khoảng 0.05 PESQ là chưa kết luận được."] if not rows else [])
     R.h2("6.6  Hướng phát triển")
     R.p("Các thí nghiệm sau đã được cài đặt đầy đủ (mỗi thí nghiệm một file cấu hình trong `configs/ablation/`) và có "
         "thể chạy bằng cùng script (`EXPERIMENTS=configs/experiments_full.txt`), nhưng chưa vừa với ngân sách tính toán "
@@ -711,7 +761,9 @@ def build(out_docx: Path, results_csv: Path, data_root: Path):
 
     # ------------------------------------------------------------ 7 improvements
     R.h1("7  Đề xuất cải tiến")
-    R.p("Cả hai đề xuất chỉ thay đổi khâu **huấn luyện**, nên mô hình sau huấn luyện chạy nhanh đúng bằng baseline.")
+    R.p("Cả hai đề xuất chỉ thay đổi khâu **huấn luyện**, nên mô hình sau huấn luyện chạy nhanh đúng bằng baseline. "
+        "Cả hai đã được cài đặt và kiểm thử (unit test, chạy thử end-to-end), nhưng **do hết thời gian tính toán, "
+        "chúng chưa được huấn luyện và đánh giá** trên HPC; phần này trình bày ý tưởng và kế hoạch đánh giá.")
     R.h2("7.1  P1: loss STFT đa phân giải (multi-resolution STFT)")
     R.p("Mọi loss phổ của MP-SENet đều dùng một độ phân giải STFT duy nhất (cửa sổ 25 ms). Cửa sổ ngắn cho chi tiết thời "
         "gian tốt nhưng chi tiết tần số kém, cửa sổ dài thì ngược lại. **Loss multi-resolution STFT** so sánh dạng sóng "
@@ -725,10 +777,14 @@ def build(out_docx: Path, results_csv: Path, data_root: Path):
         "PESQ nhờ PCS trên backbone Mamba; chúng tôi kiểm tra xem hiệu quả này có chuyển sang MP-SENet dựa trên "
         "Conformer không (`data.pcs=true`).")
     R.figure("fig_pcs.png", "Hệ số khuếch đại PCS theo tần số (FFT 400 điểm ở 16 kHz).", width_cm=14)
-    R.h2("7.3  Kết quả")
+    R.h2("7.3  Trạng thái và kế hoạch đánh giá")
+    R.p("Mỗi đề xuất chạy đúng như các ablation (cùng dữ liệu, seed, 5 epoch, quy tắc chọn mô hình) bằng một lệnh, "
+        "ví dụ `sbatch --array=5-6 slurm/ablation_array.sbatch`. Kết quả sẽ được điền tự động vào bảng dưới đây. "
+        "Dựa trên phân tích ở Mục 6.5, chúng tôi kỳ vọng P1 giúp nhiều nhất cho CSIG và SI-SDR (các lỗi theo thời "
+        "gian), còn P2 chủ yếu tăng PESQ như báo cáo của SEMamba.")
     prow = [["Lần chạy", "Thay đổi", "PESQ", "ΔPESQ so với a00", "STOI", "SI-SDR"],
-            ["p01", "+ loss multi-resolution STFT", "TBD", "TBD", "TBD", "TBD"],
-            ["p02", "+ mục tiêu PCS", "TBD", "TBD", "TBD", "TBD"]]
+            ["p01", "+ loss multi-resolution STFT", "chưa chạy", "–", "–", "–"],
+            ["p02", "+ mục tiêu PCS", "chưa chạy", "–", "–", "–"]]
     if rows:
         rmap = {r["run"].split("_")[0]: r for r in rows}
         b = rmap.get("a00")
@@ -737,9 +793,9 @@ def build(out_docx: Path, results_csv: Path, data_root: Path):
             if r:
                 row[2:] = [fnum(r["pesq"], 3), f"{float(r['pesq']) - float(b['pesq']):+.3f}" if b else "–",
                            fnum(r["stoi"], 3), fnum(r["si_sdr"])]
-    R.table(prow, [1.6, 5.6, 2.0, 3.0, 2.0, 2.2], caption="Các cải tiến đề xuất trên tập test.")
+    R.table(prow, [1.6, 5.6, 2.0, 3.0, 2.0, 2.2], caption="Các cải tiến đề xuất trên tập test (chưa đánh giá).")
     R.h2("7.4  Các ý tưởng khác (chưa cài đặt)")
-    R.bullets(["**Kết hợp P1 và P2** (cấu hình `p03`): chỉ đáng làm nếu mỗi đề xuất có ích khi đứng riêng.",
+    R.bullets(["**Đánh giá P1 và P2**, rồi **kết hợp P1 + P2** (cấu hình `p03`) nếu mỗi đề xuất có ích khi đứng riêng.",
                "**Huấn luyện lâu hơn** cho baseline và đề xuất tốt nhất, để so sánh với các con số đã công bố.",
                "**Khối Mamba** thay cho Conformer: chi phí tuyến tính theo độ dài câu (SEMamba).",
                "**Phiên bản causal / streaming** với chunked attention, để dùng thời gian thực trong cuộc gọi và máy trợ "
@@ -779,9 +835,14 @@ def build(out_docx: Path, results_csv: Path, data_root: Path):
         "cảm nhận, và gần đây là sinh tiếng nói bằng diffusion hoặc language model. Các mô hình discriminative như "
         "MP-SENet vẫn cho điểm tốt nhất trên benchmark chuẩn so với kích thước, trong khi mô hình sinh bền vững hơn trong "
         "điều kiện chưa gặp.")
+    R.p("Kết quả ablation sau 5 epoch cho thấy **backbone Conformer** (−0.166 PESQ khi thay bằng BiLSTM) và **metric "
+        "GAN** (−0.123 PESQ, đồng thời giảm SI-SDR) là hai thành phần đóng góp nhiều nhất, tiếp theo là **decoder pha "
+        "tường minh** (−0.095). Các loss pha anti-wrapping chỉ có ảnh hưởng nhỏ (−0.036, chưa kết luận được) khi các "
+        "loss khác vẫn giám sát pha gián tiếp. Nếu cần một mô hình nhẹ hơn, bỏ loss pha là lựa chọn ít rủi ro nhất, "
+        "còn thay Conformer bằng BiLSTM nhanh gấp đôi nhưng mất nhiều chất lượng nhất.")
     R.p("Chúng tôi đã cài đặt lại MP-SENet, xây dựng một framework ablation tái lập được hoàn toàn, chạy bốn ablation "
         "một yếu tố cho các ý tưởng chính (sáu ablation khác đã sẵn sàng để chạy), và đề xuất hai cải tiến chỉ ở khâu "
-        "huấn luyện. Nghiên cứu cho thấy *những* thành phần nào trong số rất nhiều thành phần của MP-SENet thực sự tạo "
+        "huấn luyện (đã cài đặt, chưa kịp đánh giá). Nghiên cứu cho thấy *những* thành phần nào trong số rất nhiều thành phần của MP-SENet thực sự tạo "
         "nên hiệu năng của nó, từ đó gợi ý thực tế cho việc xây dựng mô hình nhỏ hơn hoặc nhanh hơn và áp dụng cho ngôn "
         "ngữ mới như tiếng Việt.")
 

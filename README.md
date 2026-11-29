@@ -154,6 +154,22 @@ p03 kết hợp P1 + P2.
 Bảng kết quả được sinh vào `results/ablation_results.md` sau khi các lần chạy hoàn tất. Để đưa số liệu vào slide, chạy
 `python docs/slides/build_slides.py` (đọc file CSV đó), rồi xuất PDF (xem `docs/slides/README.md`).
 
+### Kết quả (5 epoch, một seed, GPU P100, tập test 824 câu)
+
+| Lần chạy | Mô tả | PESQ | ΔPESQ | CSIG | CBAK | COVL | STOI | SI-SDR (dB) | Tham số (M) |
+|---|---|---|---|---|---|---|---|---|---|
+| noisy | Đầu vào nhiễu (số liệu công bố) | 1.97 | – | 3.35 | 2.44 | 2.63 | 0.91 | – | – |
+| a00 | Baseline đầy đủ | **3.172** | – | 4.45 | 3.74 | 3.87 | 0.949 | 19.12 | 2.05 |
+| a01 | bỏ metric discriminator | 3.050 | −0.123 | 4.38 | 3.64 | 3.77 | 0.948 | 18.58 | 2.05 |
+| a02 | bỏ các loss pha | 3.136 | −0.036 | 4.45 | 3.72 | 3.86 | 0.946 | 19.10 | 2.05 |
+| a03 | decoder chỉ biên độ (pha nhiễu) | 3.078 | −0.095 | 4.44 | 3.69 | 3.82 | 0.946 | 18.74 | 1.67 |
+| a04 | BiLSTM thay cho Conformer | 3.006 | −0.166 | 4.26 | 3.63 | 3.68 | 0.943 | 18.51 | 1.75 |
+
+Mọi ablation đều làm giảm chất lượng. Mức độ quan trọng: Conformer > metric GAN > decoder pha > loss pha (−0.036,
+chưa kết luận được). Đường PESQ validation vẫn đang tăng ở epoch 5 nên các mô hình chưa hội tụ. Hai đề xuất p01, p02
+đã được cài đặt nhưng chưa được đánh giá do hết thời gian tính toán. Số liệu gốc: `results/ablation_results.csv`,
+`results/val_curves.csv`; phân tích chi tiết ở Mục 6.5 của báo cáo.
+
 ## 7. Build lại báo cáo và slide
 
 Cả hai được sinh từ mã nguồn và tự điền kết quả từ `results/ablation_results.csv`.

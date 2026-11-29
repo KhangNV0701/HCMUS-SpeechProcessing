@@ -1,0 +1,6 @@
+run,description,pesq,csig,cbak,covl,ssnr,stoi,si_sdr,n_params_M,rtf,delta_pesq
+a00_baseline,Full baseline (MP-SENet-style),3.1722,4.4459,3.7434,3.8714,9.8556,0.9488,19.1183,2.0473,0.0395,0.0
+a01_no_metric_disc,no metric discriminator,3.0497,4.3839,3.6446,3.7688,9.2471,0.9481,18.5806,2.0473,0.0398,-0.12250000000000005
+a02_no_phase_loss,no phase losses,3.1359,4.4496,3.7218,3.8576,9.7965,0.9459,19.1009,2.0473,0.0395,-0.03630000000000022
+a03_mag_only,magnitude-only decoder (noisy phase),3.0776,4.439,3.6856,3.8232,9.6836,0.9459,18.7428,1.665,0.0362,-0.09460000000000024
+a04_lstm_tf_blocks,BiLSTM instead of Conformer,3.0065,4.2646,3.6326,3.6844,9.3991,0.9427,18.5147,1.7468,0.0219,-0.16570000000000018

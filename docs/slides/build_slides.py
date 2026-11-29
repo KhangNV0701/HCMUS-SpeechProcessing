@@ -663,7 +663,7 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
                                    [("Tập test (824) chỉ dùng một lần, cho kết quả cuối", {"color": WHITE})],
                                    [("Cùng seed, số epoch, quy tắc chọn (PESQ val tốt nhất)", {"color": WHITE})],
                                    [("PESQ, CSIG, CBAK, COVL, SSNR, STOI, SI-SDR, tham số, RTF", {"color": WHITE})],
-                                   [("7 lần chạy × 5 epoch, một SLURM job array", {"color": "E6DDEB"})]], size=14,
+                                   [("5 lần chạy × 5 epoch, một GPU P100 (≈1 giờ/epoch)", {"color": "E6DDEB"})]], size=14,
          spacing=10)
     footer(s, n)
 
@@ -676,6 +676,8 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
         base = next((r for r in results if r["run"] == "a00_baseline"), None)
         rows = [header]
         hl = []
+        if not any(r["run"] == "noisy" for r in results):  # published VB-D figures, not re-measured
+            rows.append(["noisy", "Đầu vào nhiễu (số liệu công bố)", "1.97", "–", "3.35", "2.44", "2.63", "0.91", "–"])
         for r in results:
             dp = "–"
             if base and r["run"] != "noisy" and r.get("pesq"):
@@ -684,9 +686,13 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
                          fnum(r["cbak"]), fnum(r["covl"]), fnum(r["stoi"], 3), fnum(r["si_sdr"])])
             if r["run"] == "a00_baseline":
                 hl.append(len(rows) - 1)
-        rh = min(0.34, 4.9 / len(rows))
+        rh = min(0.5, 4.4 / len(rows))
         table(s, 0.6, 1.7, 12.15, rows, col_w=[1.0, 4.15, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
-              size=11 if len(rows) > 12 else 12, row_h=rh, highlight_rows=tuple(hl))
+              size=11 if len(rows) > 12 else 13, row_h=rh, highlight_rows=tuple(hl))
+        text(s, 0.6, 5.3, 12.15, 1.2, [
+            [("Mọi ablation đều làm giảm chất lượng. ", {"bold": True, "color": MAGENTA}),
+             ("Một seed, 5 epoch trên GPU P100; dòng đầu vào nhiễu lấy từ số liệu công bố của benchmark. "
+              "Hai đề xuất p01, p02 chưa được đánh giá do hết thời gian tính toán.", {"color": MUTED})]], size=14)
     else:
         names = ["noisy", "a00", "a01", "a02", "a03", "a04"]
         rows = [header] + [[nm, VI_DESC[nm], "TBD", "TBD", "TBD", "TBD", "TBD", "TBD", "TBD"] for nm in names]
@@ -702,7 +708,7 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
     if results:
         rr = [r for r in results if r["run"] != "noisy" and r.get("pesq")]
         cats = [r["run"].split("_")[0] for r in rr]
-        vals = [float(r["pesq"]) for r in rr]
+        vals = [float(fnum(r["pesq"], 3)) for r in rr]  # same rounding as the table
         cols = [AMBER if r["run"].startswith("a00") else GOOD if r["run"].startswith("p") else PLUM for r in rr]
         bar_chart(s, 0.6, 1.65, 6.9, 5.2, cats, vals, "PESQ (wb) trên tập test", colors=cols,
                   vmin=round(min(vals) - 0.2, 1), vmax=round(max(vals) + 0.1, 1), fmt="0.000")
@@ -710,10 +716,13 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
         if base:
             ab = sorted([r for r in rr if r["run"].startswith("a") and r is not base],
                         key=lambda r: float(r["pesq"]))
-            worst = ab[:3]
-            bullets = [f"• {r['run'].split('_')[0]} ({vi(r)[:32]}): "
-                       f"{float(r['pesq']) - float(base['pesq']):+.3f} PESQ" for r in worst]
-            heads = "Giảm nhiều nhất khi bỏ đi"
+            notes = {"a04": "Conformer quan trọng nhất; BiLSTM nhanh gấp đôi",
+                     "a01": "GAN: SI-SDR cũng giảm, không chỉ học tủ PESQ",
+                     "a03": "pha tường minh có ích, như bài báo khẳng định",
+                     "a02": "dưới 0.05: chưa kết luận được"}
+            bullets = [f"• {r['run'].split('_')[0]}  {float(r['pesq']) - float(base['pesq']):+.3f} PESQ: "
+                       f"{notes.get(r['run'].split('_')[0], vi(r))}" for r in ab]
+            heads = "Mức giảm khi bỏ từng thành phần"
         else:
             bullets, heads = [], "Thảo luận"
     else:
@@ -735,7 +744,7 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
 
     # 17 ── proposals -----------------------------------------------------
     s = new()
-    title(s, "Đề xuất cải tiến", "Cả hai chỉ thay đổi khâu huấn luyện: không tốn thêm chi phí suy luận")
+    title(s, "Đề xuất cải tiến", "Chỉ thay đổi khâu huấn luyện · đã cài đặt, chưa đánh giá do hết thời gian tính toán")
     box(s, 0.6, 1.75, 5.9, 2.25, fill=TINT)
     badge(s, 0.85, 1.95, "P1", fill=CORAL, d=0.62, size=15)
     text(s, 1.65, 1.95, 4.7, 0.6, "Loss multi-resolution STFT", size=19, bold=True, font=HEAD, anchor=MSO_ANCHOR.MIDDLE)
@@ -753,7 +762,8 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
     g = [round(float(v), 3) for v in pcs400_gains(201)]
     xs = [f"{k * 8 / 200:.0f} kHz" if k % 25 == 0 else "" for k in range(201)]
     line_chart(s, 6.85, 1.75, 5.9, 3.3, xs, g, "Hệ số PCS g(f) theo bin tần số")
-    rows = [["Lần chạy", "Thay đổi", "PESQ"], ["p01", "+ loss MR-STFT", "TBD"], ["p02", "+ mục tiêu PCS", "TBD"]]
+    rows = [["Lần chạy", "Thay đổi", "PESQ"], ["p01", "+ loss MR-STFT", "chưa chạy"],
+            ["p02", "+ mục tiêu PCS", "chưa chạy"]]
     if results:
         rmap = {r["run"].split("_")[0]: r for r in results}
         for row in rows[1:]:
@@ -794,11 +804,12 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
     cols = [("Đã làm", ["Khảo sát 6 bài báo gần đây thuộc 3 nhóm",
                         "Xây dựng demo làm sạch tiếng nói",
                         "Cài đặt lại MP-SENet (2.05 M tham số); 4 ablation chính",
-                        "Đề xuất loss MR-STFT và mục tiêu PCS"]),
-            ("Rút ra", ["Thành phần nào tạo ra hiệu năng (slide kết quả)",
-                        "Đóng góp của mô hình hóa pha so với metric GAN",
-                        "Độ chính xác so với chi phí của backbone TF"]),
-            ("Tiếp theo", ["Chạy 6 ablation còn lại và kết hợp P1 + P2",
+                        "Đề xuất MR-STFT và PCS (chưa đánh giá)"]),
+            ("Rút ra", ["Conformer quan trọng nhất (−0.17 PESQ)",
+                        "Metric GAN: −0.12 PESQ, giảm cả SI-SDR",
+                        "Decoder pha −0.10; loss pha chỉ −0.04",
+                        "Mô hình chưa hội tụ sau 5 epoch"]),
+            ("Tiếp theo", ["Đánh giá P1, P2; chạy 6 ablation còn lại",
                            "Huấn luyện lâu hơn để so với số liệu công bố",
                            "Khối Mamba; phiên bản causal / streaming",
                            "Dữ liệu nhiễu–sạch tiếng Việt và fine-tune"])]
