@@ -6,14 +6,17 @@ venv/
 .ipynb_checkpoints/
 .pytest_cache/
 
-# data, experiments and third-party code are never committed
+# data, experiments and third-party code are never committed (except the final best.pt weights)
 /data/
-/runs/
+/runs/*/*
+!/runs/*/checkpoints/
+/runs/*/checkpoints/*
 /logs/*
 !/logs/.gitkeep
 /third_party/
 /demo_outputs/
 *.pt
+!/runs/*/checkpoints/best.pt
 *.wav
 !assets/samples/*.wav
 
