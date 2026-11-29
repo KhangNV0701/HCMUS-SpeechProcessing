@@ -378,7 +378,7 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
          bold=True, font=HEAD, color=WHITE, spacing=0)
     text(s, 0.8, 4.25, 11, 0.5, "Điều gì thực sự quan trọng trong một mô hình khử nhiễu biên độ–pha hiện đại?",
          size=20, italic=True, color="D9CFE0")
-    text(s, 0.8, 5.25, 11.5, 1.2, ["Chau Kien Dat (25C15036)   ·   Nguyen Vi Khang (25C15043)",
+    text(s, 0.8, 5.25, 11.5, 1.2, ["Châu Kiến Đạt (25C15036)   ·   Nguyễn Vĩ Khang (25C15043)",
                                    "Giảng viên: PGS.TS. Đinh Điền, TS. Châu Thành Đức",
                                    "Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM · Chương trình Thạc sĩ · 2026"],
          size=14, color="A79DB0")
@@ -814,8 +814,8 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
     s = new()
     title(s, "Thành viên và phân công")
     rows = [["Thành viên", "MSHV", "Công việc", "Tỉ lệ"],
-            ["Chau Kien Dat", "25C15036", "Khảo sát tài liệu, demo, slide, viết báo cáo", "50%"],
-            ["Nguyen Vi Khang", "25C15043", "Cài đặt lại mô hình, chạy ablation trên HPC, đánh giá, video", "50%"]]
+            ["Châu Kiến Đạt", "25C15036", "Khảo sát tài liệu, demo, slide, viết báo cáo", "50%"],
+            ["Nguyễn Vĩ Khang", "25C15043", "Cài đặt lại mô hình, chạy ablation trên HPC, đánh giá, video", "50%"]]
     table(s, 0.6, 1.9, 12.15, rows, col_w=[2.6, 2.0, 6.0, 1.55], size=15, row_h=0.6)
     footer(s, n)
 

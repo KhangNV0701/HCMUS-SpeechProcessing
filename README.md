@@ -17,8 +17,8 @@ Báo cáo: [`docs/report/report.pdf`](docs/report/report.pdf) · Slide: [`docs/s
 
 | MSHV | Họ tên | Công việc |
 |---|---|---|
-| 25C15036 | Chau Kien Dat | khảo sát tài liệu, demo, slide, viết báo cáo |
-| 25C15043 | Nguyen Vi Khang | cài đặt lại mô hình, chạy ablation trên HPC, đánh giá, video |
+| 25C15036 | Châu Kiến Đạt | khảo sát tài liệu, demo, slide, viết báo cáo |
+| 25C15043 | Nguyễn Vĩ Khang | cài đặt lại mô hình, chạy ablation trên HPC, đánh giá, video |
 
 ## Cấu trúc repository
 
