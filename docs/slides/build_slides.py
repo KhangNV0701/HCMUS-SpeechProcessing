@@ -694,6 +694,23 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
          spacing=10)
     footer(s, n)
 
+    # 15a ── how to read the metrics ------------------------------------------
+    s = new()
+    title(s, "Trước khi xem kết quả: các metric nói gì?", "Tất cả đều càng cao càng tốt")
+    pic(s, SF / "fig_metric_scales.png", 0.4, 1.6, 6.7)
+    mets = [("PESQ", "Chất lượng nghe được, chấm gần giống người nghe thật. Con số chính của lĩnh vực."),
+            ("CSIG", "Tiếng nói có bị méo, bị biến dạng không."),
+            ("CBAK", "Nhiễu nền còn lại khó chịu đến mức nào."),
+            ("COVL", "Ấn tượng chung khi nghe cả câu."),
+            ("STOI", "Có nghe hiểu được lời nói không."),
+            ("SI-SDR", "Dạng sóng giống bản sạch đến đâu, tính bằng dB.")]
+    for i, (k, d) in enumerate(mets):
+        y = 1.75 + i * 0.86
+        box(s, 7.35, y, 5.4, 0.76, fill=TINT)
+        text(s, 7.5, y + 0.05, 1.25, 0.66, k, size=15, bold=True, font=HEAD, color=MAGENTA, anchor=MSO_ANCHOR.MIDDLE)
+        text(s, 8.75, y + 0.05, 3.9, 0.66, d, size=13, anchor=MSO_ANCHOR.MIDDLE)
+    footer(s, n)
+
     # 15 ── results table -----------------------------------------------
     s = new()
     title(s, "Kết quả ablation trên tập test VoiceBank-DEMAND",
@@ -767,34 +784,31 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
     text(s, 8.05, 5.42, 4.5, 1.15, "ΔPESQ < 0.05: chưa đủ để kết luận", size=17, bold=True, color=WHITE, anchor=MSO_ANCHOR.MIDDLE)
     footer(s, n)
 
-    # 17 ── proposals -----------------------------------------------------
+    # 17 ── proposals, one slide each -------------------------------------------
     s = new()
-    title(s, "Đề xuất cải tiến", "Chỉ thay đổi khâu huấn luyện · đã cài đặt, chưa đánh giá do hết thời gian tính toán")
-    box(s, 0.6, 1.75, 5.9, 2.25, fill=TINT)
-    badge(s, 0.85, 1.95, "P1", fill=CORAL, d=0.62, size=15)
-    text(s, 1.65, 1.95, 4.7, 0.6, "Loss multi-resolution STFT", size=19, bold=True, font=HEAD, anchor=MSO_ANCHOR.MIDDLE)
-    text(s, 0.85, 2.65, 5.45, 1.35, ["• Mọi loss trong bài báo dùng một STFT (cửa sổ 25 ms)",
-                                     "• Thêm spectral convergence + log-mag L1 ở FFT 256 / 512 / 1024 điểm",
-                                     "• Nhắm vào pre-echo và transient bị nhòe"], size=14)
-    box(s, 0.6, 4.2, 5.9, 2.45, fill=TINT)
-    badge(s, 0.85, 4.4, "P2", fill=AMBER, d=0.62, size=15)
-    text(s, 1.65, 4.4, 4.7, 0.6, "Perceptual contrast stretching", size=19, bold=True, font=HEAD, anchor=MSO_ANCHOR.MIDDLE)
-    text(s, 0.85, 5.1, 5.45, 1.5, ["• Làm sắc mục tiêu sạch: log1p|S| × g(f), g ∈ [1, 1.4]",
-                                   "• Hệ số theo mức quan trọng của từng dải với độ dễ hiểu",
-                                   "• SEMamba: +0.14 PESQ trên Mamba. Có hiệu quả với Conformer?"], size=14)
-    sys.path.insert(0, str(ROOT / "src"))
-    from se.utils.pcs import pcs400_gains  # same table the training code uses
-    g = [round(float(v), 3) for v in pcs400_gains(201)]
-    xs = [f"{k * 8 / 200:.0f} kHz" if k % 25 == 0 else "" for k in range(201)]
-    line_chart(s, 6.85, 1.75, 5.9, 3.3, xs, g, "Hệ số PCS g(f) theo bin tần số")
-    rows = [["Lần chạy", "Thay đổi", "PESQ"], ["p01", "+ loss MR-STFT", "chưa chạy"],
-            ["p02", "+ mục tiêu PCS", "chưa chạy"]]
-    if results:
-        rmap = {r["run"].split("_")[0]: r for r in results}
-        for row in rows[1:]:
-            if row[0] in rmap:
-                row[2] = fnum(rmap[row[0]]["pesq"], 3)
-    table(s, 6.85, 5.25, 5.9, rows, col_w=[1.2, 3.2, 1.5], size=13, row_h=0.35)
+    title(s, "Đề xuất 1 · Loss multi-resolution STFT", "Nhìn lỗi ở nhiều độ phân giải cùng lúc")
+    pic(s, SF / "fig_mrstft.png", 0.6, 1.6, 12.15)
+    points(s, 0.6, 5.05, 8.6, 2.0, [
+        "Cửa sổ ngắn thấy rõ lúc một âm bắt đầu, cửa sổ dài thấy rõ từng hài: không cửa sổ nào thấy hết",
+        "Mọi loss của MP-SENet chỉ dùng một cửa sổ 25 ms, nên có những lỗi lọt qua",
+        "P1 cộng thêm loss ở ba cửa sổ 256, 512 và 1024 điểm, trọng số 0.1"], size=15)
+    box(s, 9.5, 5.15, 3.25, 1.55, fill=PLUM)
+    text(s, 9.7, 5.22, 2.9, 1.4, [[("Trạng thái", {"bold": True, "color": AMBER, "size": 15})],
+                                  [("Đã cài đặt, chưa kịp huấn luyện. Không làm chậm lúc suy luận.",
+                                    {"color": WHITE, "size": 13})]], spacing=4)
+    footer(s, n)
+
+    s = new()
+    title(s, "Đề xuất 2 · Perceptual contrast stretching (PCS)", "Cho mô hình học theo một mục tiêu rõ hơn một chút")
+    pic(s, SF / "fig_pcs_demo.png", 0.6, 1.6, 12.15)
+    points(s, 0.6, 5.05, 8.6, 2.0, [
+        "Trước khi huấn luyện, phổ sạch được kéo giãn độ tương phản: log biên độ nhân với hệ số 1.0–1.4",
+        "Kéo mạnh nhất ở 0.4–4.4 kHz, dải quan trọng nhất để nghe hiểu lời nói",
+        "SEMamba tăng 0.14 PESQ nhờ PCS; ta muốn biết với Conformer có được như vậy không"], size=15)
+    box(s, 9.5, 5.15, 3.25, 1.55, fill=PLUM)
+    text(s, 9.7, 5.22, 2.9, 1.4, [[("Trạng thái", {"bold": True, "color": AMBER, "size": 15})],
+                                  [("Đã cài đặt, chưa kịp huấn luyện. Chỉ đổi mục tiêu, không đổi mô hình.",
+                                    {"color": WHITE, "size": 13})]], spacing=4)
     footer(s, n)
 
     # 18 ── repo ------------------------------------------------------------

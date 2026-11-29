@@ -357,10 +357,102 @@ def fig_metricgan():
     save(fig, "fig_metricgan.png")
 
 
+def fig_metric_scales():
+    """Each metric on its own scale: noisy input (published) vs our baseline a00."""
+    import csv
+    ours = {"pesq": 3.172, "csig": 4.446, "cbak": 3.743, "covl": 3.871, "stoi": 0.949, "si_sdr": 19.12}
+    res = HERE.parents[1] / "results" / "ablation_results.csv"
+    if res.exists():
+        with open(res, encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                if r["run"] == "a00_baseline":
+                    ours = {k: float(r[k]) for k in ours}
+    rows = [("PESQ", 1, 4.5, 1.97, ours["pesq"], "{:.2f}"), ("CSIG", 1, 5, 3.35, ours["csig"], "{:.2f}"),
+            ("CBAK", 1, 5, 2.44, ours["cbak"], "{:.2f}"), ("COVL", 1, 5, 2.63, ours["covl"], "{:.2f}"),
+            ("STOI", 0, 1, 0.91, ours["stoi"], "{:.3f}"), ("SI-SDR (dB)", 0, 25, None, ours["si_sdr"], "{:.1f}")]
+    fig, ax = plt.subplots(figsize=(7.2, 4.4))
+    for k, (name, lo, hi, noisy, val, fmt) in enumerate(rows):
+        y = len(rows) - 1 - k
+        ax.plot([0, 1], [y, y], color="#E6DDEB", lw=9, solid_capstyle="round", zorder=1)
+        if noisy is not None:
+            xn = (noisy - lo) / (hi - lo)
+            ax.scatter([xn], [y], s=90, color=GREY, zorder=3)
+            ax.text(xn, y - 0.36, fmt.format(noisy), ha="center", fontsize=9, color=MUTED)
+            ax.annotate("", ((val - lo) / (hi - lo) - 0.015, y), (xn + 0.015, y),
+                        arrowprops=dict(arrowstyle="-|>", color=mf.GOOD, lw=1.6), zorder=2)
+        xv = (val - lo) / (hi - lo)
+        ax.scatter([xv], [y], s=110, color=mf.GOOD, zorder=4)
+        ax.text(xv, y + 0.24, fmt.format(val), ha="center", fontsize=10, color=mf.GOOD, fontweight="bold")
+        ax.text(-0.04, y, name, ha="right", va="center", fontsize=11, fontweight="bold", color=INK)
+        xn_ = (noisy - lo) / (hi - lo) if noisy is not None else None
+        if xn_ is None or xn_ > 0.1:
+            ax.text(0, y - 0.36, f"{lo:g}", ha="center", fontsize=8.5, color=MUTED)
+        if xn_ is None or xn_ < 0.88:
+            ax.text(1, y - 0.36, f"{hi:g}", ha="center", fontsize=8.5, color=MUTED)
+    ax.scatter([], [], s=80, color=GREY, label="đầu vào nhiễu (số liệu công bố)")
+    ax.scatter([], [], s=80, color=mf.GOOD, label="baseline của nhóm (5 epoch)")
+    ax.legend(frameon=False, fontsize=9.5, loc="upper center", bbox_to_anchor=(0.45, 1.12), ncol=2)
+    ax.set_xlim(-0.32, 1.05)
+    ax.set_ylim(-0.75, len(rows) - 0.4)
+    ax.axis("off")
+    save(fig, "fig_metric_scales.png")
+
+
+def fig_mrstft():
+    """The same signal at three STFT resolutions: no single window shows everything."""
+    sr = 16000
+    t, clean, _ = _signals()
+    x = clean.copy()
+    for c in (0.30, 0.31, 0.80, 0.81, 1.30):  # short clicks = transients
+        i = int(c * sr)
+        x[i:i + 40] += 0.35 * np.hanning(40)
+    fig, axes = plt.subplots(1, 3, figsize=(11, 3.0))
+    names = [(256, "FFT 256: thấy rõ lúc âm bắt đầu"), (512, "FFT 512: cân bằng"),
+             (1024, "FFT 1024: thấy rõ từng hài")]
+    for ax, (n_fft, ttl) in zip(axes, names):
+        Z = _stft(x[int(0.2 * sr):int(0.95 * sr)], n_fft=n_fft, hop=n_fft // 4)
+        ax.imshow(np.abs(Z) ** 0.3, origin="lower", aspect="auto", cmap="magma",
+                  extent=[0.2, 0.95, 0, 8])
+        ax.set_ylim(0, 4)
+        ax.set_title(ttl, fontsize=11.5)
+        ax.set_xlabel("thời gian (s)", fontsize=10)
+        ax.tick_params(labelsize=9)
+    axes[0].set_ylabel("tần số (kHz)", fontsize=10)
+    for ax in axes[1:]:
+        ax.set_yticks([])
+    fig.tight_layout(w_pad=1.5)
+    save(fig, "fig_mrstft.png")
+
+
+def fig_pcs_demo():
+    """Training target before and after perceptual contrast stretching."""
+    sys.path.insert(0, str(HERE.parents[1] / "src"))
+    from se.utils.pcs import pcs400_gains
+    _, clean, _ = _signals()
+    C = np.abs(_stft(clean * 4.0))
+    g = pcs400_gains(C.shape[0]).numpy()[:, None]
+    A, B = np.log1p(C), g * np.log1p(C)
+    vmax = float(np.percentile(B, 99.5))
+    fig, axes = plt.subplots(1, 3, figsize=(11, 3.0))
+    _spec(axes[0], A, "Mục tiêu gốc: log(1 + |S|)", vmin=0, vmax=vmax)
+    _spec(axes[1], B, "Sau PCS: nhân thêm hệ số g(f)", vmin=0, vmax=vmax)
+    _spec(axes[2], B - A, "Phần được tăng thêm", cmap="Reds", vmin=0, vmax=float(np.percentile(B - A, 99.5)))
+    axes[2].axhspan(0.4, 4.4, color=AMBER, alpha=0.12)
+    axes[2].text(1.55, 4.55, "0.4–4.4 kHz: tăng mạnh nhất", ha="right", fontsize=9.5, color="#B7791F",
+                 fontweight="bold")
+    axes[0].set_ylabel("tần số (kHz)", fontsize=10)
+    for ax in axes[1:]:
+        ax.set_yticks([])
+    fig.tight_layout(w_pad=3.5)
+    _between(fig, axes[0], axes[1], "→", size=24)
+    _between(fig, axes[1], axes[2], "=", size=24)
+    save(fig, "fig_pcs_demo.png")
+
+
 def make_all():
     for fn in (fig_input, fig_dilation, fig_tf_grid, fig_mask_demo, fig_phase_circle,
                fig_loss_mag, fig_loss_complex, fig_loss_time, fig_loss_consistency,
-               fig_phase_diff, fig_metricgan):
+               fig_phase_diff, fig_metricgan, fig_metric_scales, fig_mrstft, fig_pcs_demo):
         fn()
     return OUT
 
