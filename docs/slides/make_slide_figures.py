@@ -205,29 +205,111 @@ def _cmp(ax, p, q, color=INK):
     ax.annotate("", q, p, arrowprops=dict(arrowstyle="<->", color=color, lw=1.5, ls="--"), zorder=3)
 
 
-def fig_loss_map():
-    """Where each of the six losses compares prediction and target."""
-    fig, ax = canvas(12, 4.6, (0, 12), (0, 4.6))
-    node(ax, 0.2, 3.6, 2.2, 0.85, "S sạch", "phổ: biên độ, pha, phức", fc=TINT, tc=INK, fs=11)
-    node(ax, 3.4, 3.6, 2.4, 0.85, "Discriminator D", "Metric GAN · 0.05", fc=MAGENTA, fs=11)
-    node(ax, 6.6, 3.6, 1.8, 0.85, "s sạch", "dạng sóng", fc=TINT, tc=INK, fs=11)
-    node(ax, 0.2, 1.7, 2.2, 0.9, "Ŝ dự đoán", "biên độ + pha", fc=PLUM, fs=11)
-    node(ax, 3.4, 1.8, 1.3, 0.7, "iSTFT", fc=GREY, tc=INK, fs=11)
-    node(ax, 6.6, 1.7, 1.8, 0.9, "ŝ", "dạng sóng dự đoán", fc=PLUM, fs=11)
-    node(ax, 9.0, 1.8, 1.2, 0.7, "STFT", fc=GREY, tc=INK, fs=11)
-    node(ax, 10.5, 1.7, 1.4, 0.9, "Ŝ'", "phân tích lại", fc=PLUM, fs=11)
-    for p, q in [((2.42, 2.15), (3.38, 2.15)), ((4.72, 2.15), (6.58, 2.15)), ((8.42, 2.15), (8.98, 2.15)),
-                 ((10.22, 2.15), (10.48, 2.15))]:
-        link(ax, p, q)
-    link(ax, (2.42, 4.02), (3.38, 4.02), color=MAGENTA)
-    link(ax, (2.42, 2.5), (3.9, 3.58), color=MAGENTA)
-    _cmp(ax, (1.3, 2.62), (1.3, 3.58))
-    _pill(ax, 0.1, 2.76, 2.6, 0.66, "Magnitude 0.9 · Pha 0.3\nComplex 0.1", CORAL, fs=9)
-    _cmp(ax, (7.5, 2.62), (7.5, 3.58))
-    _pill(ax, 7.7, 2.9, 1.25, 0.42, "Time 0.2", PLUM, fs=10)
-    ax.plot([1.3, 1.3, 11.2, 11.2], [1.68, 0.85, 0.85, 1.68], color=INK, ls="--", lw=1.5, zorder=2)
-    _pill(ax, 5.2, 0.62, 2.2, 0.46, "Consistency 0.1: Ŝ ≈ Ŝ'", AMBER, tc=INK, fs=10)
-    save(fig, "fig_loss_map.png")
+def _istft(Z, n_fft=400, hop=100, length=None):
+    win = np.hanning(n_fft)
+    frames = np.fft.irfft(Z.T, n=n_fft, axis=1) * win
+    out = np.zeros(hop * (frames.shape[0] - 1) + n_fft)
+    norm = np.zeros_like(out)
+    for k, fr in enumerate(frames):
+        out[k * hop:k * hop + n_fft] += fr
+        norm[k * hop:k * hop + n_fft] += win ** 2
+    out /= np.maximum(norm, 1e-8)
+    return out[:length] if length else out
+
+
+def _estimate():
+    """A plausible imperfect model output: clean spectrum with some residual noise and smearing."""
+    t, clean, noisy = _signals()
+    C, Y = _stft(clean), _stft(noisy)
+    rng = np.random.default_rng(7)
+    mask = np.clip(np.abs(C) / (np.abs(Y) + 1e-8), 0, 2)
+    mask = np.clip(mask + 0.18 * rng.standard_normal(mask.shape), 0, 2)
+    S_hat = mask * np.abs(Y) * np.exp(1j * (np.angle(C) + 0.35 * rng.standard_normal(C.shape)))
+    return t, clean, C, S_hat
+
+
+def fig_loss_mag():
+    _, _, C, S_hat = _estimate()
+    A, B = np.abs(C) ** 0.3, np.abs(S_hat) ** 0.3
+    vmax = float(np.percentile(A, 99.5))
+    fig, axes = plt.subplots(1, 3, figsize=(11, 3.0))
+    _spec(axes[0], A, "Sạch |S|^0.3", vmin=0, vmax=vmax)
+    axes[0].set_ylabel("tần số (kHz)", fontsize=10)
+    _spec(axes[1], B, "Mô hình |Ŝ|^0.3", vmin=0, vmax=vmax)
+    _spec(axes[2], (A - B) ** 2, "Sai số bình phương từng ô", cmap="Reds", vmin=0,
+          vmax=float(np.percentile((A - B) ** 2, 99)))
+    for ax in axes[1:]:
+        ax.set_yticks([])
+    fig.tight_layout(w_pad=4.0)
+    _between(fig, axes[0], axes[1], "vs", size=16)
+    _between(fig, axes[1], axes[2], "→", size=24)
+    save(fig, "fig_loss_mag.png")
+
+
+def fig_loss_complex():
+    fig, axes = plt.subplots(1, 2, figsize=(9, 3.9))
+    cases = [((0.75, 0.45), (0.45, 0.62), "Sai cả biên độ lẫn pha"),
+             ((0.8, 0.35), (0.25, 0.83), "Biên độ đúng, chỉ sai pha")]
+    for ax, (S, H, ttl) in zip(axes, cases):
+        th = np.linspace(0, 2 * np.pi, 200)
+        ax.axhline(0, color="#D9CFE0", lw=1)
+        ax.axvline(0, color="#D9CFE0", lw=1)
+        rad = np.hypot(*S)
+        ax.plot(rad * np.cos(th), rad * np.sin(th), color="#E6DDEB", lw=1, ls=":")
+        ax.annotate("", S, (0, 0), arrowprops=dict(arrowstyle="-|>", color=PLUM, lw=2.4))
+        ax.annotate("", H, (0, 0), arrowprops=dict(arrowstyle="-|>", color=CORAL, lw=2.4))
+        ax.annotate("", H, S, arrowprops=dict(arrowstyle="<->", color=AMBER, lw=2.2, ls="--"))
+        ax.text(S[0] + 0.04, S[1] - 0.07, "S (sạch)", color=PLUM, fontsize=11, fontweight="bold")
+        ax.text(H[0] - 0.05, H[1] + 0.06, "Ŝ (mô hình)", color=CORAL, fontsize=11, fontweight="bold", ha="right")
+        mid = ((S[0] + H[0]) / 2 + 0.05, (S[1] + H[1]) / 2 + 0.03)
+        ax.text(*mid, "khoảng cách\nbị phạt", color="#B7791F", fontsize=10, fontweight="bold")
+        ax.set_title(ttl, fontsize=12)
+        ax.set_xlim(-0.15, 1.15)
+        ax.set_ylim(-0.15, 1.05)
+        ax.set_aspect("equal")
+        ax.set_xlabel("phần thực", fontsize=10)
+        ax.set_ylabel("phần ảo", fontsize=10)
+        ax.set_xticks([])
+        ax.set_yticks([])
+    fig.tight_layout(w_pad=3)
+    save(fig, "fig_loss_complex.png")
+
+
+def fig_loss_time():
+    t, clean, C, S_hat = _estimate()
+    est = _istft(S_hat, length=len(clean))
+    sr = 16000
+    a, b = int(0.62 * sr), int(0.66 * sr)
+    tt = t[a:b] * 1000
+    fig, ax = plt.subplots(figsize=(9, 3.2))
+    ax.fill_between(tt, clean[a:b], est[a:b], color=AMBER, alpha=0.45, label="|s − ŝ| (phần bị phạt)")
+    ax.plot(tt, clean[a:b], color=PLUM, lw=2, label="s (sạch)")
+    ax.plot(tt, est[a:b], color=CORAL, lw=1.6, ls="--", label="ŝ (mô hình)")
+    ax.set_xlabel("thời gian (ms)", fontsize=10)
+    ax.set_yticks([])
+    ax.legend(frameon=False, fontsize=10.5, loc="upper center", ncol=3, bbox_to_anchor=(0.5, -0.2))
+    ax.set_title("Phóng to 40 ms dạng sóng", fontsize=12, loc="left")
+    save(fig, "fig_loss_time.png")
+
+
+def fig_loss_consistency():
+    t, clean, C, S_hat = _estimate()
+    S_re = _stft(_istft(S_hat, length=len(clean)))
+    n = min(S_hat.shape[1], S_re.shape[1])
+    A, B = np.abs(S_hat[:, :n]) ** 0.3, np.abs(S_re[:, :n]) ** 0.3
+    vmax = float(np.percentile(A, 99.5))
+    fig, axes = plt.subplots(1, 3, figsize=(11, 3.0))
+    _spec(axes[0], A, "Ŝ mô hình dự đoán", vmin=0, vmax=vmax)
+    axes[0].set_ylabel("tần số (kHz)", fontsize=10)
+    _spec(axes[1], B, "Ŝ' = STFT(iSTFT(Ŝ))", vmin=0, vmax=vmax)
+    D = np.abs(S_hat[:, :n] - S_re[:, :n])
+    _spec(axes[2], D, "|Ŝ − Ŝ'|: phần không nhất quán", cmap="Reds", vmin=0, vmax=float(np.percentile(D, 99.5)))
+    for ax in axes[1:]:
+        ax.set_yticks([])
+    fig.tight_layout(w_pad=4.0)
+    _between(fig, axes[0], axes[1], "→", size=24)
+    _between(fig, axes[1], axes[2], "→", size=24)
+    save(fig, "fig_loss_consistency.png")
 
 
 def fig_phase_diff():
@@ -277,7 +359,8 @@ def fig_metricgan():
 
 def make_all():
     for fn in (fig_input, fig_dilation, fig_tf_grid, fig_mask_demo, fig_phase_circle,
-               fig_loss_map, fig_phase_diff, fig_metricgan):
+               fig_loss_mag, fig_loss_complex, fig_loss_time, fig_loss_consistency,
+               fig_phase_diff, fig_metricgan):
         fn()
     return OUT
 

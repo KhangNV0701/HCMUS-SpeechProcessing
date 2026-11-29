@@ -511,6 +511,30 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
          size=15, color=MUTED, spacing=8)
     footer(s, n)
 
+    # 8 ── strengths and weaknesses vs the two papers ------------------------
+    s = new()
+    title(s, "MP-SENet mạnh và yếu ở đâu so với hai bài kia?", "Cùng benchmark, cùng cỡ khoảng 2 M tham số")
+    rows = [["", "CMGAN", "MP-SENet", "SEMamba"],
+            ["Ước lượng pha", "gián tiếp", "tường minh", "tường minh"],
+            ["Backbone", "Conformer", "Conformer", "Mamba"],
+            ["Câu càng dài", "chậm dần (bậc hai)", "chậm dần (bậc hai)", "vẫn nhanh (tuyến tính)"],
+            ["Cài đặt", "PyTorch thường", "PyTorch thường", "cần kernel CUDA riêng"],
+            ["PESQ công bố", "3.41", "3.50", "3.55 · 3.69 với PCS"]]
+    table(s, 0.6, 1.7, 12.15, rows, col_w=[2.55, 3.2, 3.2, 3.2], size=14, row_h=0.42, highlight_rows=())
+    box(s, 0.6, 4.45, 5.95, 2.3, fill=TINT)
+    text(s, 0.85, 4.58, 5.5, 2.1, [[("Mạnh", {"bold": True, "color": GOOD, "size": 18, "font": HEAD})],
+                                   "• Học pha trực tiếp: hơn CMGAN 0.09 PESQ dù cùng backbone",
+                                   "• Chỉ cần PyTorch tiêu chuẩn, dễ cài và chạy lại (nhóm chạy được trên P100)",
+                                   "• Là nền của SEMamba, nên kết quả ablation vẫn có ích cho bài sau"],
+         size=14, spacing=6)
+    box(s, 6.8, 4.45, 5.95, 2.3, fill=TINT)
+    text(s, 7.05, 4.58, 5.5, 2.1, [[("Yếu", {"bold": True, "color": CORAL, "size": 18, "font": HEAD})],
+                                   "• Attention tốn kém với câu dài, đúng chỗ SEMamba cải thiện",
+                                   "• PESQ thấp hơn SEMamba (3.50 so với 3.55, 3.69 khi có PCS)",
+                                   "• Huấn luyện chậm vì phải tính PESQ ở mỗi bước cho metric GAN"],
+         size=14, spacing=6)
+    footer(s, n)
+
     # 11 ── demo ---------------------------------------------------------
     s = new()
     title(s, "Demo: mô hình của chúng tôi và mô hình chính thức", "Mọi đầu ra được chấm bằng cùng một bộ metric")
@@ -532,7 +556,7 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
     text(s, 0.85, 4.12, 11.7, 1.25, code.split("\n"), size=13, font="Courier New", color="F3E9F7")
     footer(s, n)
 
-    # 9-12 ── architecture ---------------------------------------------------
+    # 9-13 ── architecture ---------------------------------------------------
     import make_slide_figures
     SF = make_slide_figures.make_all()          # docs/slides/figures
     RF = ROOT / "docs" / "report" / "figures"
@@ -542,71 +566,108 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
             sl.shapes.add_picture(str(path), Inches(x), Inches(y), width=Inches(w))
 
     def points(sl, x, y, w, h, items, size=16):
-        text(sl, x, y, w, h, ["• " + t for t in items], size=size, spacing=8)
+        text(sl, x, y, w, h, ["• " + t for t in items], size=size, spacing=9)
 
     s = new()
-    title(s, "Kiến trúc MP-SENet: tổng quan", "Một encoder dùng chung, hai decoder song song cho biên độ và pha")
+    title(s, "Kiến trúc MP-SENet: nhìn tổng thể", "Một encoder dùng chung, rồi tách làm hai nhánh: biên độ và pha")
     pic(s, RF / "fig_architecture.png", 0.9, 1.75, 11.5)
-    points(s, 0.9, 6.45, 11.5, 0.6, ["Ý tưởng chính: ước lượng biên độ và pha song song thay vì dùng lại pha nhiễu"],
-           size=16)
+    points(s, 0.9, 6.4, 11.5, 0.7, ["Điểm mấu chốt: pha được ước lượng riêng, song song với biên độ, "
+                                    "chứ không dùng lại pha của tín hiệu nhiễu"])
     footer(s, n)
 
     s = new()
-    title(s, "Đầu vào: biên độ nén và pha", "Mỗi điểm thời gian–tần số được biểu diễn bằng 2 kênh")
+    title(s, "Đầu vào: biên độ nén và pha", "Mỗi điểm trên spectrogram được mô tả bằng hai con số")
     pic(s, SF / "fig_input.png", 0.6, 1.65, 12.15)
     points(s, 0.6, 5.15, 12.15, 1.8, [
-        "Biên độ được nén mũ 0.3: các vùng năng lượng nhỏ nổi lên, mạng không bỏ qua chúng",
-        "Pha trông như nhiễu ngẫu nhiên nên khó dự đoán trực tiếp, cần cách xử lý riêng"])
+        "Biên độ được nén bằng mũ 0.3 để những âm nhỏ như phụ âm hay hơi thở không bị lấn át",
+        "Còn kênh pha thì gần như toàn nhiễu: đây chính là lý do pha khó học, và là chỗ MP-SENet tập trung giải quyết"])
     footer(s, n)
 
     s = new()
-    title(s, "Dense encoder: nhìn ngữ cảnh rộng với chi phí nhỏ", "DenseBlock 4 lớp với dilation tăng dần theo thời gian")
+    title(s, "Dense encoder: nhìn xa mà vẫn nhẹ", "Bốn lớp tích chập, khoảng nhìn tăng gấp đôi sau mỗi lớp")
     pic(s, SF / "fig_dilation.png", 0.4, 1.7, 6.9)
-    points(s, 7.6, 2.1, 5.15, 4.5, [
-        "Mỗi lớp nhận đặc trưng của tất cả các lớp trước (kết nối dense)",
-        "Dilation 1, 2, 4, 8: vùng nhìn mở rộng nhanh mà số tham số không đổi",
-        "Cuối encoder giảm trục tần số còn một nửa để tiết kiệm tính toán"])
+    points(s, 7.6, 2.0, 5.15, 4.6, [
+        "Mỗi lớp được xem lại toàn bộ đặc trưng của các lớp trước nó",
+        "Nhờ dilation 1, 2, 4, 8, chỉ sau 4 lớp mô hình đã nhìn được khoảng 0.2 giây",
+        "Cuối encoder, trục tần số được thu nhỏ còn một nửa cho nhẹ tính toán"])
     footer(s, n)
 
     s = new()
-    title(s, "TS-Conformer: xen kẽ thời gian và tần số", "4 khối nối tiếp, mỗi khối gồm hai Conformer")
+    title(s, "TS-Conformer: đọc spectrogram theo hai chiều", "Lần lượt theo thời gian rồi theo tần số, lặp lại 4 lần")
     pic(s, SF / "fig_tf_grid.png", 0.9, 1.6, 11.5)
-    points(s, 0.9, 5.5, 11.5, 1.5, [
-        "Theo thời gian: nắm diễn biến của từng tần số (nhịp điệu, âm tiết)",
-        "Theo tần số: nắm cấu trúc hài trong từng khung; Conformer = attention + tích chập"])
+    points(s, 0.9, 5.45, 11.5, 1.6, [
+        "Đi theo thời gian, mô hình theo dõi một tần số thay đổi thế nào qua từng khung",
+        "Đi theo tần số, nó thấy được các hài của cùng một giọng nói trong một khung"])
     footer(s, n)
 
     s = new()
-    title(s, "Hai decoder song song: mask biên độ và pha", "Ghép lại bằng iSTFT để ra dạng sóng đã làm sạch")
+    title(s, "Hai decoder: một cho biên độ, một cho pha", "Ghép hai kết quả lại rồi iSTFT để ra dạng sóng sạch")
     pic(s, SF / "fig_mask_demo.png", 0.6, 1.6, 12.15)
     pic(s, SF / "fig_phase_circle.png", 0.7, 4.85, 2.55)
-    points(s, 3.5, 5.0, 9.25, 2.0, [
-        "Decoder biên độ: dự đoán mask từ 0 đến 2; mask > 1 khôi phục phần tiếng nói bị suy giảm",
-        "Decoder pha: dự đoán điểm (r, i), pha là góc atan2(i, r): luôn hợp lệ, không phải học góc bị quấn"],
-           size=15)
+    points(s, 3.5, 4.95, 9.25, 2.1, [
+        "Decoder biên độ không vẽ lại phổ từ đầu mà học một mặt nạ: chỗ nhiễu thì giảm, chỗ tiếng nói bị lấp thì "
+        "tăng (tối đa gấp đôi)",
+        "Decoder pha dự đoán một điểm (r, i) rồi lấy góc của nó, nên kết quả luôn là một pha hợp lệ"], size=15)
     footer(s, n)
 
-    # 13-15 ── losses ----------------------------------------------------------
+    # 14-20 ── losses, one slide each -----------------------------------------
     s = new()
-    title(s, "Sáu hàm loss: mỗi loss so sánh ở một miền", "Loss tổng là tổng có trọng số của sáu thành phần")
-    pic(s, SF / "fig_loss_map.png", 0.6, 1.6, 12.15)
+    title(s, "Sáu hàm loss", "Mỗi loss nhìn kết quả từ một góc khác nhau, cộng lại theo trọng số")
+    pic(s, RF / "fig_losses.png", 0.8, 1.7, 7.4)
+    points(s, 8.5, 2.0, 4.25, 4.6, [
+        "Magnitude gánh phần lớn việc học",
+        "Các loss còn lại bù vào những gì magnitude không nhìn thấy: pha, dạng sóng, tính nhất quán",
+        "Metric GAN tuy nhỏ nhưng kéo kết quả về phía điểm PESQ cao"], size=16)
     footer(s, n)
 
+    def loss_slide(k, name, wgt, sub, fig, items, wide=True, fig_w=None):
+        sl = new()
+        title(sl, f"Loss {k}/6 · {name}", sub)
+        badge(sl, W - 1.55, 0.45, wgt, fill=MAGENTA, d=0.85, size=15)
+        if wide:
+            pic(sl, SF / fig, 0.6, 1.65, fig_w or 12.15)
+            points(sl, 0.6, 5.2, 12.15, 1.8, items)
+        else:
+            pic(sl, SF / fig, 0.5, 1.65, fig_w or 7.4)
+            points(sl, (fig_w or 7.4) + 0.9, 2.0, W - (fig_w or 7.4) - 1.5, 4.8, items)
+        footer(sl, n)
+
+    loss_slide(1, "Magnitude", "0.9", "So biên độ của mô hình với tiếng nói sạch, từng ô một",
+               "fig_loss_mag.png",
+               ["Lấy hiệu bình phương ở mỗi ô rồi lấy trung bình (MSE trên biên độ đã nén)",
+                "Đây là loss quan trọng nhất: biên độ sai thì nghe sẽ còn nhiễu hoặc bị mất tiếng"])
+    loss_slide(2, "Complex", "0.1", "Mỗi ô là một số phức: vừa có độ lớn, vừa có góc",
+               "fig_loss_complex.png",
+               ["Loss đo khoảng cách giữa hai điểm S và Ŝ trên mặt phẳng phức",
+                "Vì vậy sai pha cũng bị phạt, kể cả khi biên độ đã đúng (hình bên phải)",
+                "Nó hỗ trợ loss pha bằng một cách nhìn khác, đơn giản hơn"], wide=False, fig_w=7.2)
+    loss_slide(3, "Time", "0.2", "Ghép khung lại thành dạng sóng rồi so trực tiếp",
+               "fig_loss_time.png",
+               ["Sau iSTFT, lấy trị tuyệt đối của hiệu hai dạng sóng (L1)",
+                "Bắt được những lỗi chỉ lộ ra khi ghép khung, ví dụ tiếng lách cách ở chỗ nối giữa hai khung"],
+               wide=False, fig_w=7.6)
+    loss_slide(4, "Consistency", "0.1", "Không phải spectrogram nào cũng ứng với một dạng sóng thật",
+               "fig_loss_consistency.png",
+               ["Đem Ŝ đi iSTFT rồi STFT lại: nếu ra Ŝ' khác Ŝ thì phổ đó \"không nhất quán\"",
+                "Loss này ép mô hình chỉ dự đoán những phổ mà khi nghe lại vẫn đúng như vậy"])
+
     s = new()
-    title(s, "Loss pha anti-wrapping", "Pha chỉ xác định theo bội số của 2π")
+    title(s, "Loss 5/6 · Pha anti-wrapping", "Pha chỉ xác định theo bội số của 2π, nên phải so sánh cho khéo")
+    badge(s, W - 1.55, 0.45, "0.3", fill=MAGENTA, d=0.85, size=15)
     pic(s, SF / "fig_phase_diff.png", 0.5, 1.65, 5.6)
     pic(s, RF / "fig_phase_wrapping.png", 6.35, 1.7, 6.4)
     points(s, 6.35, 4.05, 6.4, 2.9, [
-        "Sai số 2π thực chất bằng 0, nhưng loss thông thường phạt rất nặng",
-        "Hàm anti-wrapping bỏ qua các vòng quấn trước khi so sánh",
-        "Áp dụng cho IP (từng bin), GD (theo tần số) và IAF (theo thời gian)"], size=15)
+        "Lệch đúng 2π thực ra là không lệch, nhưng loss thông thường lại phạt rất nặng",
+        "Hàm anti-wrapping bỏ các vòng quấn đi trước khi so",
+        "So ở ba mức: từng ô (IP), giữa hai tần số kề nhau (GD) và giữa hai khung kề nhau (IAF)"], size=15)
     footer(s, n)
 
     s = new()
-    title(s, "Metric GAN: tối ưu trực tiếp chất lượng cảm nhận", "PESQ không khả vi, nên một mạng học cách dự đoán nó")
+    title(s, "Loss 6/6 · Metric GAN", "PESQ không lấy đạo hàm được, nên ta dạy một mạng khác chấm điểm thay")
+    badge(s, W - 1.55, 0.45, "0.05", fill=MAGENTA, d=0.85, size=14)
     pic(s, SF / "fig_metricgan.png", 1.2, 1.65, 10.9)
     points(s, 1.2, 5.75, 10.9, 1.2, [
-        "Discriminator đóng vai giám khảo; generator học để được chấm điểm PESQ cao nhất"], size=16)
+        "Discriminator học bắt chước điểm PESQ; generator thì học cách để được chấm cao nhất"], size=16)
     footer(s, n)
 
     # 14 ── ablation design ---------------------------------------------
@@ -769,10 +830,10 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
                         "Xây dựng demo làm sạch tiếng nói",
                         "Cài đặt lại MP-SENet (2.05 M tham số); 4 ablation chính",
                         "Đề xuất MR-STFT và PCS (chưa đánh giá)"]),
-            ("Rút ra", ["Conformer quan trọng nhất (−0.17 PESQ)",
-                        "Metric GAN: −0.12 PESQ, giảm cả SI-SDR",
-                        "Decoder pha −0.10; loss pha chỉ −0.04",
-                        "Mô hình chưa hội tụ sau 5 epoch"]),
+            ("Rút ra", ["Bỏ Conformer là mất nhiều nhất (−0.17 PESQ)",
+                        "Metric GAN giúp thật, không chỉ làm đẹp PESQ",
+                        "Decoder pha quan trọng hơn bản thân loss pha",
+                        "5 epoch là chưa đủ, mô hình vẫn đang học"]),
             ("Tiếp theo", ["Đánh giá P1, P2; chạy 6 ablation còn lại",
                            "Huấn luyện lâu hơn để so với số liệu công bố",
                            "Khối Mamba; phiên bản causal / streaming",
