@@ -28,6 +28,7 @@ sys.path.insert(0, str(HERE))
 import make_figures  # noqa: E402
 
 FIG = HERE / "figures"
+SFIG = ROOT / "docs" / "slides" / "figures"
 INK, PLUM, MAGENTA, CORAL = "1A1423", "3D1E4F", "B5367A", "E8553F"
 TINT, MUTED, LINE = "F5F0F7", "6B6275", "D9CFE0"
 HEAD, BODY = "Cambria", "Calibri"
@@ -175,7 +176,8 @@ class Report:
         para.alignment = WD_ALIGN_PARAGRAPH.CENTER
         para.paragraph_format.keep_with_next = True
         para.paragraph_format.space_after = Pt(2)
-        para.add_run().add_picture(str(FIG / name), width=Cm(width_cm))
+        src = name if isinstance(name, Path) else FIG / name
+        para.add_run().add_picture(str(src), width=Cm(width_cm))
         self.fig_no += 1
         c = self.doc.add_paragraph(style="Caption")
         c.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -335,6 +337,10 @@ NOISY_LIT = {"run": "noisy", "pesq": "1.97", "csig": "3.35", "cbak": "2.44", "co
 
 def build(out_docx: Path, results_csv: Path, data_root: Path):
     rows = make_figures.make_all(results_csv, data_root)
+    sys.path.insert(0, str(ROOT / "docs" / "slides"))
+    import make_slide_figures  # explanatory figures shared with the slides
+    global SFIG
+    SFIG = make_slide_figures.make_all()
     R = Report()
 
     # ------------------------------------------------------------ cover
@@ -594,49 +600,127 @@ def build(out_docx: Path, results_csv: Path, data_root: Path):
 
     # ------------------------------------------------------------ 5 method
     R.h1("5  Phân tích chuyên sâu MP-SENet")
+    R.p("Chương này đi qua từng phần của MP-SENet theo đúng thứ tự dữ liệu chảy qua mô hình: đầu vào, encoder, các khối "
+        "TS-Conformer, hai decoder, rồi đến sáu hàm loss dùng để huấn luyện. Mỗi phần đi kèm một hình minh họa. Các hình "
+        "minh họa dùng tín hiệu tổng hợp để giải thích cơ chế, không phải đầu ra thật của mô hình.")
     R.h2("5.1  Tổng quan kiến trúc")
-    R.p(f"Hình {R.fig_no + 1} cho thấy toàn bộ mô hình. Bản cài đặt lại của chúng tôi có **2,047,000 tham số**, khớp với "
-        "con số 2.05 M trong bài báo.")
-    R.figure("fig_architecture.png", "MP-SENet. Một encoder dùng chung và bốn khối two-stage Conformer cấp dữ liệu cho "
-             "hai decoder song song: một cho biên độ, một cho pha. iSTFT kết hợp chúng thành dạng sóng đã tăng cường.")
-    R.bullets([
-        "**Đầu vào.** STFT nhiễu được tách thành *biên độ nén* |Y|^0.3 và pha ∠Y, xếp thành hai kênh "
-        "(201 bin tần số × T khung).",
-        "**Dense encoder.** Các lớp tích chập với kết nối dense và độ giãn (dilation) tăng dần theo thời gian nhìn được "
-        "ngữ cảnh rộng với chi phí thấp. Một lớp tích chập có bước (stride) chia đôi trục tần số (201 → 100) để tiết kiệm "
-        "tính toán.",
-        f"**Bốn khối TS-Conformer** (Hình {R.fig_no + 1}) mô hình hóa phụ thuộc xa theo thời gian và theo tần số.",
-        "**Decoder biên độ.** Upsample trở lại 201 bin và xuất ra một *mask*. Biên độ tăng cường là mask × |Y|.",
-        "**Decoder pha.** Xuất hai giá trị (r, i) cho mỗi bin; pha là atan2(i, r). Cách này tránh được vấn đề pha bị "
-        "quấn tại ±π."])
-    R.figure("fig_tfblock.png", "Một khối two-stage (TS) Conformer. Cùng một feature map được xử lý như các chuỗi theo "
-             "thời gian, rồi như các chuỗi theo tần số.", width_cm=15)
-    R.h2("5.2  Ba lựa chọn thiết kế nhỏ nhưng ảnh hưởng lớn")
-    R.figure("fig_compression_mask.png", "Trái: nén lũy thừa (c = 0.3) cho các bin nhỏ nhưng quan trọng nhiều trọng số "
-             "hơn. Phải: sigmoid học được với β = 2 cho phép mask vượt quá 1, nên có thể khôi phục tiếng nói bị suy giảm.")
-    R.bullets(["**Nén biên độ (c = 0.3).** Phổ tiếng nói trải trên một dải âm lượng rất rộng. Nâng lên lũy thừa 0.3 làm "
-               "các bin nhỏ nổi lên, để mạng và loss không bỏ qua chúng. Việc bỏ nén (a08) được để lại cho hướng phát "
-               "triển.",
-               "**Mask sigmoid học được (β = 2).** Sigmoid thông thường chỉ giảm được năng lượng. Với β = 2 và độ dốc "
-               "học được cho từng tần số, mask còn có thể khuếch đại (sigmoid thường, a10, là hướng phát triển).",
-               "**Pha qua atan2.** Dự đoán (r, i) rồi lấy góc luôn cho một pha hợp lệ. Ablation a03 thay thế phần này "
-               "bằng pha nhiễu."])
-    R.h2("5.3  Các hàm mục tiêu huấn luyện")
-    R.p(f"Mô hình được huấn luyện đồng thời với sáu loss (Hình {R.fig_no + 1}).")
-    R.figure("fig_losses.png", "Sáu hàm mục tiêu và trọng số của chúng trong loss tổng.", width_cm=13.5)
-    R.bullets(["**Magnitude MSE:** khoảng cách giữa biên độ nén của tín hiệu sạch và tín hiệu tăng cường.",
-               "**Loss pha:** so sánh pha tức thời (instantaneous phase, IP), sai phân của nó theo tần số (group delay, "
-               "GD) và theo thời gian (instantaneous angular frequency, IAF), tất cả qua một hàm *anti-wrapping* "
-               f"(Hình {R.fig_no + 1}).",
-               "**Complex MSE:** khoảng cách giữa phần thực và phần ảo đã nén.",
-               "**Time L1:** khoảng cách giữa hai dạng sóng.",
-               "**STFT consistency:** phân tích lại dạng sóng đầu ra phải cho lại đúng spectrogram đã dự đoán.",
-               "**Metric GAN:** một discriminator học dự đoán PESQ chuẩn hóa; generator được thưởng khi discriminator "
-               "cho rằng đầu ra của nó là hoàn hảo."])
-    R.figure("fig_phase_wrapping.png", "Vì sao pha cần một loss đặc biệt. Pha chỉ xác định sai khác bội số của 2π "
-             "(phải). Một loss ngây thơ phạt rất nặng sai số 2π, dù đó hoàn toàn không phải sai số (trái, màu xám); hàm "
-             "anti-wrapping coi nó bằng không (trái, màu đỏ).")
-    R.h2("5.4  Thiết lập huấn luyện")
+    R.p(f"Hình {R.fig_no + 1} cho thấy toàn bộ mô hình. Ý tưởng chính rất gọn: một encoder dùng chung đọc phổ nhiễu, sau "
+        "đó tách làm hai nhánh song song, một nhánh lo biên độ và một nhánh lo pha. Các hệ thống cũ chỉ làm sạch biên độ "
+        "rồi dùng lại pha của tín hiệu nhiễu; MP-SENet ước lượng pha riêng. Bản cài đặt lại của chúng tôi có "
+        "**2,047,000 tham số**, khớp với con số 2.05 M trong bài báo.")
+    R.figure("fig_architecture.png", "MP-SENet. Một encoder dùng chung và bốn khối TS-Conformer cấp dữ liệu cho hai "
+             "decoder song song: một cho biên độ, một cho pha. iSTFT ghép chúng thành dạng sóng đã làm sạch.")
+
+    R.h2("5.2  Đầu vào: biên độ nén và pha")
+    R.p(f"Tín hiệu nhiễu được biến đổi STFT (FFT 400 điểm, hop 100, tức khung 25 ms dịch 6.25 ms). Mỗi ô "
+        f"thời gian–tần số khi đó có hai con số: biên độ và pha. MP-SENet xếp chúng thành hai kênh của một ảnh "
+        f"201 × T (Hình {R.fig_no + 1}).")
+    R.figure(SFIG / "fig_input.png", "Từ dạng sóng nhiễu đến hai kênh đầu vào: biên độ nén |Y|^0.3 và pha ∠Y.")
+    R.bullets(["**Vì sao nén biên độ?** Phổ tiếng nói trải trên một dải âm lượng rất rộng: nguyên âm to hơn phụ âm "
+               "hàng trăm lần. Nâng biên độ lên mũ 0.3 kéo các vùng nhỏ lên gần các vùng lớn, nên những âm như /s/, /f/ "
+               "hay hơi thở không bị mạng và loss bỏ qua.",
+               "**Vì sao pha khó?** Nhìn kênh pha trong hình: gần như toàn là nhiễu, không có cấu trúc rõ như kênh biên "
+               "độ. Đây là lý do các phương pháp cũ bỏ qua pha, và cũng là chỗ MP-SENet muốn cải thiện."])
+
+    R.h2("5.3  Dense encoder")
+    R.p("Encoder bắt đầu bằng một lớp tích chập 1×1 đưa 2 kênh lên 64 kênh, sau đó là một DenseBlock 4 lớp và cuối cùng "
+        "là một lớp tích chập có bước 2 theo trục tần số.")
+    R.figure(SFIG / "fig_dilation.png", "Vùng nhìn của DenseBlock theo thời gian. Với kernel 3 và dilation 1, 2, 4, 8, "
+             "một điểm ở lớp trên cùng nhìn được 31 khung đầu vào, khoảng 0.2 giây.", width_cm=12)
+    R.bullets(["**Kết nối dense:** mỗi lớp nhận đặc trưng của tất cả các lớp trước nó, nên thông tin chi tiết ở các lớp "
+               "đầu không bị mất đi.",
+               "**Dilation tăng dần:** lớp sau nhìn xa gấp đôi lớp trước. Chỉ với 4 lớp nhỏ, mô hình đã nhìn được khoảng "
+               "0.2 giây, đủ dài để thấy một âm tiết, mà số tham số không tăng.",
+               "**Thu nhỏ tần số:** lớp tích chập bước 2 giảm 201 bin xuống 100 bin, giúp các khối Conformer phía sau "
+               "nhẹ đi khoảng một nửa."])
+
+    R.h2("5.4  Khối TS-Conformer")
+    R.p(f"Phần lõi của mô hình là bốn khối *two-stage* Conformer nối tiếp. Mỗi khối gồm hai Conformer: một đọc "
+        f"spectrogram theo chiều thời gian, một đọc theo chiều tần số (Hình {R.fig_no + 1}).")
+    R.figure(SFIG / "fig_tf_grid.png", "Hai cách đọc cùng một feature map. Trái: mỗi bin tần số là một chuỗi theo thời "
+             "gian. Phải: mỗi khung là một chuỗi theo tần số.")
+    R.bullets(["**Theo thời gian:** mô hình theo dõi một tần số thay đổi thế nào qua các khung, ví dụ một hài đi lên "
+               "theo ngữ điệu, hay chỗ một âm bắt đầu và kết thúc.",
+               "**Theo tần số:** trong cùng một khung, mô hình nhìn thấy các hài của cùng một giọng nói, vốn cách đều "
+               "nhau, nên phân biệt được hài của tiếng nói với nhiễu.",
+               "**Bên trong mỗi Conformer:** nửa feed-forward → multi-head self-attention (4 head, nắm quan hệ xa) → "
+               "tích chập depthwise kernel 31 (nắm chi tiết cục bộ) → nửa feed-forward → LayerNorm, đều có kết nối "
+               "residual. Lặp bốn khối như vậy giúp thông tin hai chiều được trộn kỹ dần."])
+    R.figure("fig_tfblock.png", "Một khối TS-Conformer: Conformer thời gian rồi Conformer tần số, kích thước feature "
+             "map được giữ nguyên.", width_cm=15)
+
+    R.h2("5.5  Hai decoder song song")
+    R.p(f"Sau các khối TS-Conformer, biểu diễn chung được đưa vào hai decoder. Cả hai đều có một DenseBlock và một "
+        f"lớp tích chập chuyển vị đưa 100 bin trở lại 201 bin, nhưng đầu ra thì khác nhau (Hình {R.fig_no + 1}).")
+    R.figure(SFIG / "fig_mask_demo.png", "Decoder biên độ học một mặt nạ: biên độ nhiễu nhân với mask cho ra biên độ đã "
+             "làm sạch. Màu đỏ là chỗ bị giảm (nhiễu), màu xanh là chỗ được giữ hoặc tăng.")
+    R.bullets(["**Decoder biên độ** không vẽ lại phổ từ đầu mà học một *mặt nạ* (mask) cho từng ô, rồi nhân với biên độ "
+               "nhiễu. Mask đi qua một sigmoid có hệ số β = 2 và độ dốc học được riêng cho từng tần số, nên giá trị nằm "
+               "trong khoảng 0 đến 2. Nhờ vậy mô hình không chỉ giảm được nhiễu mà còn tăng được những phần tiếng nói "
+               "bị nhiễu lấp mất (mask > 1), như đường cong ở hình cuối của mục này.",
+               "**Decoder pha** dự đoán hai số (r, i) cho mỗi ô, coi như một điểm trên mặt phẳng, rồi lấy góc của điểm "
+               "đó bằng atan2 (Hình bên dưới). Cách này khéo ở chỗ: nếu hồi quy thẳng giá trị góc, mạng sẽ gặp bước "
+               "nhảy đột ngột ở ±π; còn lấy góc của một điểm thì kết quả luôn là một pha hợp lệ, không có bước nhảy."])
+    R.figure(SFIG / "fig_phase_circle.png", "Decoder pha dự đoán điểm (r, i); pha là góc của điểm đó.", width_cm=7)
+    R.figure("fig_compression_mask.png", "Trái: nén biên độ với các hệ số c khác nhau. Phải: sigmoid thường chỉ giảm "
+             "được năng lượng (tối đa 1), còn sigmoid học được với β = 2 cho phép khuếch đại.")
+    R.p("Cuối cùng, biên độ được giải nén (mũ 1/0.3), ghép với pha thành phổ phức Ŝ, rồi đi qua iSTFT để ra dạng sóng ŝ.")
+
+    R.h2("5.6  Các hàm loss")
+    R.p(f"MP-SENet được huấn luyện bằng tổng có trọng số của sáu loss (Hình {R.fig_no + 1}). Mỗi loss nhìn kết quả từ một "
+        "góc khác nhau: magnitude gánh phần lớn việc học, các loss còn lại bù vào những gì magnitude không thấy được.")
+    R.figure("fig_losses.png", "Sáu hàm loss và trọng số của chúng trong loss tổng.", width_cm=13.5)
+    R.p("Trong các công thức dưới đây, S và s là phổ và dạng sóng sạch, Ŝ và ŝ là đầu ra của mô hình, c = 0.3 là hệ số "
+        "nén.")
+
+    R.h3("Loss 1 · Magnitude (trọng số 0.9)")
+    R.p("**L_mag = MSE(|S|^c, |Ŝ|^c).** Lấy hiệu bình phương giữa biên độ nén của bản sạch và của mô hình ở từng ô rồi "
+        "lấy trung bình. Đây là loss quan trọng nhất: biên độ sai thì nghe sẽ còn nhiễu, hoặc ngược lại bị mất tiếng. "
+        "Vì làm trên biên độ đã nén, các vùng năng lượng nhỏ cũng được tính đến chứ không bị các vùng to lấn át.")
+    R.figure(SFIG / "fig_loss_mag.png", "Loss magnitude: so biên độ sạch với biên độ của mô hình; bản đồ bên phải là sai "
+             "số bình phương ở từng ô, MSE là trung bình của bản đồ này.")
+
+    R.h3("Loss 2 · Complex (trọng số 0.1)")
+    R.p("**L_com = 2 · MSE(S_c, Ŝ_c)**, trong đó S_c là phần thực và phần ảo đã nén. Mỗi ô của spectrogram là một số phức, "
+        "tức một điểm trên mặt phẳng. Loss này đo khoảng cách giữa hai điểm S và Ŝ, nên nó phạt cả sai biên độ lẫn sai "
+        "pha. Điểm đáng chú ý là ở hình bên phải: biên độ đã đúng mà pha sai thì vẫn bị phạt. Nó hỗ trợ loss pha bằng một "
+        "cách nhìn đơn giản hơn.")
+    R.figure(SFIG / "fig_loss_complex.png", "Loss complex đo khoảng cách giữa hai điểm trên mặt phẳng phức.", width_cm=13)
+
+    R.h3("Loss 3 · Time (trọng số 0.2)")
+    R.p("**L_time = L1(s, ŝ).** Sau khi ghép các khung lại bằng iSTFT, ta so trực tiếp hai dạng sóng. Loss này bắt được "
+        "những lỗi chỉ lộ ra khi ghép khung, chẳng hạn tiếng lách cách ở chỗ nối giữa hai khung, mà các loss trên phổ "
+        "không thấy.")
+    R.figure(SFIG / "fig_loss_time.png", "Loss time: phần tô màu giữa hai dạng sóng là phần bị phạt.", width_cm=13)
+
+    R.h3("Loss 4 · Consistency (trọng số 0.1)")
+    R.p("**L_cons = 2 · MSE(Ŝ, Ŝ'), với Ŝ' = STFT(iSTFT(Ŝ)).** Điều này nghe hơi lạ: không phải spectrogram nào cũng là "
+        "STFT của một dạng sóng thật, vì các khung STFT chồng lên nhau nên phải ăn khớp với nhau. Nếu đem Ŝ đi iSTFT rồi "
+        "STFT lại mà ra một phổ khác, nghĩa là Ŝ \"không nhất quán\": thứ ta thật sự nghe được là Ŝ', không phải Ŝ. "
+        "Loss này ép mô hình chỉ dự đoán những phổ nhất quán.")
+    R.figure(SFIG / "fig_loss_consistency.png", "Loss consistency: Ŝ đi qua iSTFT rồi STFT thành Ŝ'; bản đồ bên phải là "
+             "phần không nhất quán bị phạt.")
+
+    R.h3("Loss 5 · Pha anti-wrapping (trọng số 0.3)")
+    R.p("Pha chỉ xác định theo bội số của 2π: lệch đúng 2π thực ra là không lệch gì. Nếu dùng loss thông thường, mô hình "
+        "sẽ bị phạt rất nặng cho những sai số không có thật này. MP-SENet dùng hàm anti-wrapping "
+        "**f_AW(x) = |x − 2π · round(x / 2π)|**, bỏ các vòng quấn đi trước khi so sánh, và áp dụng ở ba mức (Hình "
+        f"{R.fig_no + 1}): pha tức thời ở từng ô (IP), sai phân giữa hai tần số kề nhau (group delay, GD) và sai phân "
+        "giữa hai khung kề nhau (instantaneous angular frequency, IAF).")
+    R.figure(SFIG / "fig_phase_diff.png", "Ba mức so sánh pha: từng ô (IP), theo tần số (GD) và theo thời gian (IAF).",
+             width_cm=10)
+    R.figure("fig_phase_wrapping.png", "Vì sao pha cần một loss đặc biệt. Trái: loss thông thường (xám) phạt nặng sai số "
+             "2π, hàm anti-wrapping (đỏ) coi nó bằng không. Phải: pha đo được luôn bị quấn vào (−π, π].")
+
+    R.h3("Loss 6 · Metric GAN (trọng số 0.05)")
+    R.p("PESQ là thước đo ta quan tâm nhất, nhưng nó không lấy đạo hàm được nên không dùng trực tiếp làm loss. Cách giải "
+        f"quyết là dạy thêm một mạng nhỏ, discriminator D, bắt chước điểm PESQ (Hình {R.fig_no + 1}). D nhận biên độ sạch "
+        "và biên độ của mô hình, rồi dự đoán điểm PESQ đã chuẩn hóa Q = (PESQ − 1) / 3.5 ∈ [0, 1]. D được huấn luyện với "
+        "**L_D = (D(S, S) − 1)² + (D(S, Ŝ) − Q)²**, còn generator được huấn luyện để **D(S, Ŝ) → 1**, tức được chấm điểm cao "
+        "nhất. PESQ thật được tính trên CPU ở mỗi bước, nên đây cũng là phần làm chậm huấn luyện nhất (Mục 6.5).")
+    R.figure(SFIG / "fig_metricgan.png", "Metric GAN: discriminator học dự đoán PESQ, generator học để được chấm cao.")
+
+    R.h2("5.7  Thiết lập huấn luyện")
     R.table([["Thiết lập", "Giá trị"],
              ["Tần số lấy mẫu / STFT", "16 kHz; FFT 400, hop 100, cửa sổ Hann 400 (25 ms / 6.25 ms)"],
              ["Đoạn huấn luyện", "cắt ngẫu nhiên 2 s, batch size 4"],
@@ -646,6 +730,36 @@ def build(out_docx: Path, results_csv: Path, data_root: Path):
              ["Chọn mô hình", "PESQ tốt nhất trên tập người nói validation được tách riêng"],
              ["Chuẩn hóa đầu vào", "mỗi câu nhiễu được chuẩn hóa về RMS đơn vị; đầu ra được scale ngược lại"]],
             [4.6, 11.8], caption="Cấu hình huấn luyện (`configs/base.yaml`).", center_from=9)
+
+    R.h2("5.8  So với CMGAN và SEMamba: mạnh và yếu ở đâu?")
+    R.p("Hai mô hình gần MP-SENet nhất là CMGAN (tiền thân, cùng backbone Conformer và metric GAN) và SEMamba (xây dựng "
+        "trực tiếp trên MP-SENet). Cả ba được đánh giá trên cùng benchmark VoiceBank-DEMAND và có cùng cỡ khoảng 2 M tham "
+        "số, nên so sánh với nhau là hợp lý.")
+    R.table([["Tiêu chí", "CMGAN", "MP-SENet", "SEMamba"],
+             ["Ước lượng pha", "gián tiếp (qua nhánh phức)", "tường minh", "tường minh"],
+             ["Backbone", "Conformer", "Conformer", "Mamba"],
+             ["Khi câu dài", "chậm dần (attention bậc hai)", "chậm dần (attention bậc hai)", "vẫn nhanh (tuyến tính)"],
+             ["Cài đặt", "PyTorch tiêu chuẩn", "PyTorch tiêu chuẩn", "cần kernel CUDA riêng"],
+             ["Tham số", "1.83 M", "2.05 M", "khoảng 2 M"],
+             ["PESQ công bố", "3.41", "3.50", "3.55 (3.69 với PCS)"]],
+            [3.2, 4.4, 4.4, 4.4], highlight=(), caption="MP-SENet đặt cạnh hai mô hình gần nó nhất (số liệu công bố).",
+            size=10, center_from=1)
+    R.p("**Điểm mạnh của MP-SENet:**")
+    R.bullets(["Học pha trực tiếp. Với cùng backbone và cùng metric GAN, chỉ riêng việc thêm decoder pha đã đưa PESQ từ "
+               "3.41 (CMGAN) lên 3.50. Thí nghiệm a03 của chúng tôi cũng thấy điều tương tự: bỏ decoder pha làm mất "
+               "0.095 PESQ.",
+               "Chỉ cần PyTorch tiêu chuẩn, dễ cài đặt và chạy lại. Chúng tôi huấn luyện được trên GPU P100 đời cũ mà "
+               "không cần kernel đặc biệt.",
+               "Là nền tảng của SEMamba, nên những gì ablation cho thấy về MP-SENet (ví dụ vai trò của metric GAN và "
+               "decoder pha) vẫn có ích cho các mô hình sau."])
+    R.p("**Điểm yếu của MP-SENet:**")
+    R.bullets(["Attention có chi phí bậc hai theo độ dài câu, nên câu càng dài càng chậm và tốn bộ nhớ. Đây đúng là chỗ "
+               "SEMamba cải thiện bằng khối Mamba.",
+               "PESQ thấp hơn SEMamba (3.50 so với 3.55, hay 3.69 khi SEMamba dùng PCS). PCS cũng là động lực cho đề xuất "
+               "P2 của chúng tôi ở Chương 7.",
+               "Huấn luyện tốn kém vì metric GAN phải tính PESQ thật trên CPU ở mỗi bước. Trong thí nghiệm của chúng tôi, "
+               "bỏ GAN rút ngắn mỗi epoch khoảng 16%."])
+
 
     # ------------------------------------------------------------ 6 ablation
     R.h1("6  Nghiên cứu ablation")
@@ -671,6 +785,19 @@ def build(out_docx: Path, results_csv: Path, data_root: Path):
             [1.2, 6.6, 8.6], caption="Bốn ablation đã chạy. a00 là baseline đầy đủ.", size=10, center_from=9)
     R.h2("6.4  Kết quả")
     if rows:
+        R.p("**Đọc các metric thế nào.** Trước khi xem bảng, cần hiểu mỗi con số nói gì. Tất cả đều càng cao càng tốt, "
+            f"và Hình {R.fig_no + 1} đặt từng metric lên thang đo riêng của nó để thấy mô hình đã đi được bao xa so với "
+            "tín hiệu nhiễu ban đầu.")
+        R.bullets(["**PESQ (1 – 4.5):** chất lượng nghe được, được thiết kế để chấm gần giống người nghe thật. Đây là "
+                   "con số chính mà mọi bài báo đều báo cáo.",
+                   "**CSIG, CBAK, COVL (1 – 5):** ba điểm dự đoán ý kiến người nghe, lần lượt về độ méo của tiếng nói, "
+                   "mức khó chịu của nhiễu nền còn lại, và ấn tượng chung khi nghe cả câu.",
+                   "**STOI (0 – 1):** người nghe có hiểu được lời nói không. Với VoiceBank-DEMAND, ngay cả tín hiệu nhiễu "
+                   "đã khá dễ hiểu (0.91), nên metric này ít thay đổi.",
+                   "**SI-SDR (dB):** dạng sóng của mô hình giống bản sạch đến đâu, không phụ thuộc âm lượng. Khác với "
+                   "PESQ, nó đo độ trung thực tín hiệu chứ không đo cảm nhận."])
+        R.figure(SFIG / "fig_metric_scales.png", "Mỗi metric trên thang đo riêng: đầu vào nhiễu (xám, số liệu công bố) "
+                 "và baseline của chúng tôi sau 5 epoch (xanh).", width_cm=12.5)
         base = next((r for r in rows if r["run"] == "a00_baseline"), None)
         trows = [["Lần chạy", "Mô tả", "PESQ", "ΔPESQ", "CSIG", "CBAK", "COVL", "STOI", "SI-SDR"]]
         hl = []
@@ -767,18 +894,34 @@ def build(out_docx: Path, results_csv: Path, data_root: Path):
         "Cả hai đã được cài đặt và kiểm thử (unit test, chạy thử end-to-end), nhưng **do hết thời gian tính toán, "
         "chúng chưa được huấn luyện và đánh giá** trên HPC; phần này trình bày ý tưởng và kế hoạch đánh giá.")
     R.h2("7.1  P1: loss STFT đa phân giải (multi-resolution STFT)")
-    R.p("Mọi loss phổ của MP-SENet đều dùng một độ phân giải STFT duy nhất (cửa sổ 25 ms). Cửa sổ ngắn cho chi tiết thời "
-        "gian tốt nhưng chi tiết tần số kém, cửa sổ dài thì ngược lại. **Loss multi-resolution STFT** so sánh dạng sóng "
-        "tăng cường và dạng sóng sạch ở ba độ phân giải (FFT 256, 512 và 1024 điểm), dùng spectral convergence cộng "
-        "khoảng cách log-magnitude. Loss này được kỳ vọng phạt các lỗi như pre-echo và onset bị nhòe mà một độ phân "
-        "giải bỏ sót. Trọng số: 0.1 (`loss.mrstft=0.1`).")
+    R.p("**Vấn đề.** Khi tính STFT, độ dài cửa sổ quyết định ta nhìn rõ cái gì. Cửa sổ ngắn cho biết chính xác lúc một âm "
+        "bắt đầu nhưng nhòe về tần số; cửa sổ dài tách rõ từng hài nhưng nhòe về thời gian. Hình "
+        f"{R.fig_no + 1} cho thấy cùng một tín hiệu có vài tiếng lách cách ngắn: ở cửa sổ 256 điểm các tiếng lách cách "
+        "hiện rõ thành vạch đứng, còn ở 1024 điểm chúng bị nhòe ra nhưng các hài lại sắc nét. Không có cửa sổ nào thấy "
+        "hết mọi thứ.")
+    R.figure(SFIG / "fig_mrstft.png", "Cùng một tín hiệu ở ba độ phân giải STFT: cửa sổ ngắn rõ về thời gian, cửa sổ dài "
+             "rõ về tần số.")
+    R.p("Mọi loss trên phổ của MP-SENet đều dùng duy nhất một cửa sổ 25 ms (400 điểm). Những lỗi mà cửa sổ này nhìn không "
+        "rõ, như tiếng vọng trước (pre-echo) hay phần đầu âm bị nhòe, có thể lọt qua mà không bị phạt.")
+    R.p("**Đề xuất.** Cộng thêm một loss so sánh dạng sóng của mô hình với bản sạch ở ba độ phân giải cùng lúc (FFT 256, "
+        "512 và 1024 điểm). Ở mỗi độ phân giải, loss gồm spectral convergence (sai số tương đối của biên độ) và khoảng cách "
+        "giữa log-biên độ; ba kết quả được lấy trung bình. Loss này quen thuộc trong các mô hình tổng hợp tiếng nói như "
+        "Parallel WaveGAN. Trọng số chọn là 0.1 (`loss.mrstft=0.1`), ngang với các loss phụ khác.")
+    R.p("**Vì sao không tốn thêm khi dùng?** Loss chỉ tồn tại lúc huấn luyện. Mô hình sau khi huấn luyện giữ nguyên kiến "
+        "trúc, nên tốc độ suy luận không đổi.")
     R.h2("7.2  P2: perceptual contrast stretching (PCS)")
-    R.p("PCS làm *mục tiêu huấn luyện* sắc nét hơn một chút so với tiếng nói sạch thật. Log-magnitude của phổ sạch được "
-        "nhân với một hệ số khuếch đại phụ thuộc tần số trong khoảng 1.0 đến 1.4. Hệ số mạnh nhất áp dụng quanh "
-        f"0.4–4.4 kHz, các dải quan trọng nhất cho độ dễ hiểu (Hình {R.fig_no + 1}). SEMamba báo cáo mức tăng khoảng 0.14 "
-        "PESQ nhờ PCS trên backbone Mamba; chúng tôi kiểm tra xem hiệu quả này có chuyển sang MP-SENet dựa trên "
-        "Conformer không (`data.pcs=true`).")
-    R.figure("fig_pcs.png", "Hệ số khuếch đại PCS theo tần số (FFT 400 điểm ở 16 kHz).", width_cm=14)
+    R.p("**Ý tưởng.** Thay vì đổi mô hình hay loss, PCS đổi *mục tiêu* mà mô hình học theo: phổ sạch được kéo giãn độ "
+        "tương phản một chút trước khi dùng làm đích. Cụ thể, log-biên độ log(1 + |S|) được nhân với một hệ số g(f) phụ "
+        f"thuộc tần số, từ 1.0 đến 1.4 (Hình {R.fig_no + 2}).")
+    R.figure(SFIG / "fig_pcs_demo.png", "Mục tiêu huấn luyện trước và sau PCS. Hình bên phải là phần được tăng thêm, tập "
+             "trung ở dải 0.4–4.4 kHz.")
+    R.figure("fig_pcs.png", "Hệ số kéo giãn g(f) của PCS theo tần số (FFT 400 điểm ở 16 kHz).", width_cm=13)
+    R.p("**Vì sao lại là dải 0.4–4.4 kHz?** Hệ số được lấy từ hàm mức độ quan trọng theo dải (band importance) của Speech "
+        "Intelligibility Index: đây là các dải đóng góp nhiều nhất vào việc nghe hiểu lời nói, nên được kéo mạnh nhất "
+        "(1.4); các dải rất thấp và rất cao gần như giữ nguyên.")
+    R.p("**Vì sao đáng thử?** SEMamba báo cáo PCS giúp tăng khoảng 0.14 PESQ trên backbone Mamba (3.55 lên 3.69). Câu hỏi "
+        "của chúng tôi là hiệu quả này có giữ nguyên khi backbone là Conformer như MP-SENet không. Giống P1, PCS chỉ "
+        "đổi dữ liệu huấn luyện (`data.pcs=true`), không đổi mô hình và không làm chậm suy luận.")
     R.h2("7.3  Trạng thái và kế hoạch đánh giá")
     R.p("Mỗi đề xuất chạy đúng như các ablation (cùng dữ liệu, seed, 5 epoch, quy tắc chọn mô hình) bằng một lệnh, "
         "ví dụ `sbatch --array=5-6 slurm/ablation_array.sbatch`. Kết quả sẽ được điền tự động vào bảng dưới đây. "

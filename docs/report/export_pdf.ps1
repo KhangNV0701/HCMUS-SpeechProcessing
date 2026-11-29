@@ -8,8 +8,10 @@ $word.Visible = $false
 try {
     $doc = $word.Documents.Open($docx)
     foreach ($id in -20, -21) {          # wdStyleTOC1, wdStyleTOC2: compact single-spaced entries
-        $pf = $doc.Styles.Item($id).ParagraphFormat
-        $pf.SpaceAfter = 2
+        $st = $doc.Styles.Item($id)
+        $st.Font.Size = 10
+        $pf = $st.ParagraphFormat
+        $pf.SpaceAfter = 1
         $pf.SpaceBefore = 0
         $pf.LineSpacingRule = 0
     }
