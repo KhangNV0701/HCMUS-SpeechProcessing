@@ -47,8 +47,12 @@ def _stft(x, n_fft=400, hop=100):
 def _between(fig, a, b, label, size=24):
     """Put a symbol centred in the gap between two axes (figure coordinates)."""
     fig.canvas.draw()
-    pa, pb = a.get_position(), b.get_position()
-    fig.text((pa.x1 + pb.x0) / 2, (pa.y0 + pa.y1) / 2, label, fontsize=size, fontweight="bold", color=INK,
+    r = fig.canvas.get_renderer()
+    inv = fig.transFigure.inverted()
+    pa = a.get_position()
+    x1 = inv.transform(a.get_tightbbox(r))[1][0]   # right edge of a, incl. tick labels
+    x0 = inv.transform(b.get_tightbbox(r))[0][0]   # left edge of b, incl. y-label
+    fig.text((x1 + x0) / 2, (pa.y0 + pa.y1) / 2, label, fontsize=size, fontweight="bold", color=INK,
              ha="center", va="center")
 
 
@@ -407,8 +411,8 @@ def fig_mrstft():
         i = int(c * sr)
         x[i:i + 40] += 0.35 * np.hanning(40)
     fig, axes = plt.subplots(1, 3, figsize=(11, 3.0))
-    names = [(256, "FFT 256: thấy rõ lúc âm bắt đầu"), (512, "FFT 512: cân bằng"),
-             (1024, "FFT 1024: thấy rõ từng hài")]
+    names = [(256, "FFT 256: rõ thời điểm, nhòe tần số"), (512, "FFT 512: dung hòa hai bên"),
+             (1024, "FFT 1024: rõ các hài, nhòe thời điểm")]
     for ax, (n_fft, ttl) in zip(axes, names):
         Z = _stft(x[int(0.2 * sr):int(0.95 * sr)], n_fft=n_fft, hop=n_fft // 4)
         ax.imshow(np.abs(Z) ** 0.3, origin="lower", aspect="auto", cmap="magma",

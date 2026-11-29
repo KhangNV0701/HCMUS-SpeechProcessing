@@ -793,7 +793,7 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
     title(s, "Đề xuất 1 · Loss multi-resolution STFT", "Nhìn lỗi ở nhiều độ phân giải cùng lúc")
     pic(s, SF / "fig_mrstft.png", 0.6, 1.6, 12.15)
     points(s, 0.6, 5.05, 8.6, 2.0, [
-        "Cửa sổ ngắn thấy rõ lúc một âm bắt đầu, cửa sổ dài thấy rõ từng hài: không cửa sổ nào thấy hết",
+        "Cửa sổ ngắn bắt đúng thời điểm âm bắt đầu, cửa sổ dài tách rõ các hài; không cửa sổ nào làm tốt cả hai",
         "Mọi loss của MP-SENet chỉ dùng một cửa sổ 25 ms, nên có những lỗi lọt qua",
         "P1 cộng thêm loss ở ba cửa sổ 256, 512 và 1024 điểm, trọng số 0.1"], size=15)
     box(s, 9.5, 5.15, 3.25, 1.55, fill=PLUM)

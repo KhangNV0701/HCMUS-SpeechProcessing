@@ -25,7 +25,7 @@ INK, PLUM, MAGENTA, CORAL, AMBER = "#1A1423", "#3D1E4F", "#B5367A", "#E8553F", "
 TINT, MUTED, GREY, GOOD = "#F5F0F7", "#6B6275", "#B9AEC2", "#2E8B57"
 
 plt.rcParams.update({
-    "font.family": "DejaVu Sans", "font.size": 11, "axes.edgecolor": "#9A90A3",
+    "font.family": ["Times New Roman", "DejaVu Serif"], "mathtext.fontset": "stix", "font.size": 11, "axes.edgecolor": "#9A90A3",
     "axes.labelcolor": INK, "xtick.color": MUTED, "ytick.color": MUTED,
     "axes.spines.top": False, "axes.spines.right": False, "axes.titleweight": "bold",
     "axes.titlesize": 12, "savefig.dpi": 220, "savefig.bbox": "tight",
