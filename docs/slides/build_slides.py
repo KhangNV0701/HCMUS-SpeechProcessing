@@ -747,7 +747,7 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
 
     # 16 ── results chart + discussion ------------------------------------
     s = new()
-    title(s, "Thành phần nào quan trọng nhất?", "PESQ của từng lần chạy (baseline được làm nổi bật) và cách đọc")
+    title(s, "Thành phần nào quan trọng nhất?", "Xếp theo mức PESQ bị mất khi bỏ từng thành phần")
     if results:
         rr = [r for r in results if r["run"] != "noisy" and r.get("pesq")]
         cats = [r["run"].split("_")[0] for r in rr]
@@ -759,13 +759,14 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
         if base:
             ab = sorted([r for r in rr if r["run"].startswith("a") and r is not base],
                         key=lambda r: float(r["pesq"]))
-            notes = {"a04": "Conformer quan trọng nhất; BiLSTM nhanh gấp đôi",
-                     "a01": "GAN: SI-SDR cũng giảm, không chỉ học tủ PESQ",
-                     "a03": "pha tường minh có ích, như bài báo khẳng định",
-                     "a02": "dưới 0.05: chưa kết luận được"}
-            bullets = [f"• {r['run'].split('_')[0]}  {float(r['pesq']) - float(base['pesq']):+.3f} PESQ: "
-                       f"{notes.get(r['run'].split('_')[0], vi(r))}" for r in ab]
-            heads = "Mức giảm khi bỏ từng thành phần"
+            notes = {"a04": "Conformer quan trọng nhất: thay bằng BiLSTM là mất nhiều nhất",
+                     "a01": "Metric GAN đứng thứ hai, và nó cải thiện cả SI-SDR chứ không chỉ PESQ",
+                     "a03": "Decoder pha đứng thứ ba: ước lượng pha riêng thực sự có ích",
+                     "a02": "Loss pha ảnh hưởng ít nhất, vì các loss khác vẫn giám sát pha gián tiếp"}
+            bullets = [[(f"{k + 1}. {r['run'].split('_')[0]} ({float(r['pesq']) - float(base['pesq']):+.3f})  ",
+                         {"bold": True, "color": MAGENTA}),
+                        (notes.get(r['run'].split('_')[0], vi(r)), {})] for k, r in enumerate(ab)]
+            heads = "Kết luận"
         else:
             bullets, heads = [], "Thảo luận"
     else:
@@ -779,9 +780,12 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
                    "• a02 (không loss pha): cùng a03, tách vai trò loss pha và decoder pha",
                    "• a04 (BiLSTM): PESQ gần bằng nhưng chậm hơn, kém hơn với ngữ cảnh dài"]
     text(s, 7.85, 1.75, 4.9, 0.5, heads, size=19, bold=True, font=HEAD, color=MAGENTA)
-    text(s, 7.85, 2.3, 4.9, 3.0, bullets, size=14, spacing=8)
+    text(s, 7.85, 2.3, 4.9, 3.0, bullets, size=14, spacing=9)
     box(s, 7.85, 5.35, 4.9, 1.3, fill=PLUM)
-    text(s, 8.05, 5.42, 4.5, 1.15, "ΔPESQ < 0.05: chưa đủ để kết luận", size=17, bold=True, color=WHITE, anchor=MSO_ANCHOR.MIDDLE)
+    text(s, 8.05, 5.42, 4.5, 1.15, [[("Lưu ý: ", {"bold": True, "color": AMBER}),
+                                     ("mới huấn luyện 5 epoch với một seed, mô hình vẫn đang tiến bộ, nên thứ tự này "
+                                      "chưa chắc chắn và có thể đổi khi huấn luyện lâu hơn.", {"color": WHITE})]],
+         size=14, anchor=MSO_ANCHOR.MIDDLE)
     footer(s, n)
 
     # 17 ── proposals, one slide each -------------------------------------------
