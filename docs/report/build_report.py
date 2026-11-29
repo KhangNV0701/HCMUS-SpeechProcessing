@@ -371,23 +371,20 @@ def build(out_docx: Path, results_csv: Path, data_root: Path):
 
     # ------------------------------------------------------------ summary
     R.h1("Tóm tắt")
-    R.p("**Tăng cường tiếng nói (speech enhancement)** là bài toán loại bỏ nhiễu nền khỏi bản ghi tiếng nói. "
-        "Đồ án gồm bốn phần:")
+    R.p("**Tăng cường tiếng nói (speech enhancement)** là bài toán loại nhiễu nền khỏi bản ghi tiếng nói. Đồ án gồm "
+        "bốn phần.")
     R.bullets([
-        "**Khảo sát (Chương 3).** Chúng tôi đọc sáu bài báo gần đây ở các hội nghị/tạp chí hàng đầu (IEEE/ACM TASLP, "
-        "Interspeech, NeurIPS, ICLR). Các phương pháp hiện nay chia thành ba nhóm: mô hình *discriminative* dự đoán phổ "
-        "sạch trong một lần chạy, mô hình *diffusion* sinh tiếng nói sạch qua nhiều bước, và phương pháp dựa trên "
-        "*language model* dự đoán các token âm thanh sạch.",
-        "**Demo (Chương 4).** Demo dùng mô hình đã huấn luyện để làm sạch các bản ghi nhiễu trong tập test, cho nghe và "
-        "so sánh spectrogram trước/sau; một script khác chạy checkpoint chính thức của tác giả MP-SENet để tham chiếu. "
-        "Mọi đầu ra đều được chấm bằng cùng một bộ metric.",
-        "**Nghiên cứu ablation (Chương 5–6).** Chúng tôi cài đặt lại MP-SENet (2.05 M tham số) và chạy bốn thí nghiệm, "
-        "mỗi thí nghiệm bỏ hoặc thay đúng một thành phần chính, để biết phần nào thực sự quan trọng. Sáu ablation khác "
-        "đã được cài đặt sẵn và để lại cho hướng phát triển.",
-        "**Cải tiến (Chương 7).** Chúng tôi đề xuất hai thay đổi chỉ ở khâu huấn luyện, không tốn thêm chi phí suy "
-        "luận: loss STFT đa phân giải (multi-resolution STFT) và perceptual contrast stretching (PCS) cho mục tiêu "
-        "huấn luyện. Cả hai đã được cài đặt và kiểm thử, nhưng do hết thời gian tính toán nên chưa được huấn luyện "
-        "và đánh giá.",
+        "**Chương 3** khảo sát sáu bài báo gần đây ở IEEE/ACM TASLP, Interspeech, NeurIPS và ICLR. Các phương pháp hiện "
+        "nay chia làm ba nhóm: mô hình *discriminative* dự đoán phổ sạch trong một lần chạy, mô hình *diffusion* sinh "
+        "tiếng sạch qua nhiều bước, và mô hình dựa trên *language model* dự đoán token âm thanh sạch.",
+        "**Chương 4** là demo. Mô hình đã huấn luyện làm sạch các bản ghi nhiễu trong tập test, cho nghe và so "
+        "spectrogram trước/sau. Checkpoint chính thức của tác giả MP-SENet được chạy song song để đối chiếu; mọi đầu ra "
+        "chấm bằng cùng bộ metric.",
+        "**Chương 5 và 6** cài đặt lại MP-SENet (2.05 M tham số) và chạy bốn ablation, mỗi ablation bỏ hoặc thay đúng "
+        "một thành phần chính. Sáu ablation khác đã cài đặt nhưng chưa chạy.",
+        "**Chương 7** đề xuất hai thay đổi ở khâu huấn luyện, không làm tăng chi phí suy luận: loss STFT đa phân giải "
+        "(multi-resolution STFT) và perceptual contrast stretching (PCS) cho mục tiêu huấn luyện. Cả hai đã cài đặt và "
+        "kiểm thử nhưng chưa kịp huấn luyện và đánh giá.",
     ])
     if rows:
         base = next((r for r in rows if r["run"] == "a00_baseline"), None)
@@ -409,192 +406,355 @@ def build(out_docx: Path, results_csv: Path, data_root: Path):
     # ------------------------------------------------------------ 1 intro
     R.h1("1  Giới thiệu")
     R.h2("1.1  Bài toán")
-    R.p("Micro hiếm khi chỉ thu được giọng người nói. Tiếng xe cộ, quạt, người khác và tiếng vang của phòng đều bị trộn "
-        "vào. **Tăng cường tiếng nói một kênh (single-channel speech enhancement)** cố gắng khôi phục tiếng nói sạch *s* "
-        "từ bản ghi nhiễu *y = s + n*, chỉ dùng duy nhất bản ghi đó. Khi hệ thống hoạt động thực tế, không có tín hiệu "
-        "sạch để tham chiếu.")
+    R.p("Micro hiếm khi chỉ thu được giọng người nói. Tiếng xe, tiếng quạt, người khác nói chuyện và tiếng vang trong "
+        "phòng đều lọt vào. **Tăng cường tiếng nói một kênh (single-channel speech enhancement)** khôi phục tiếng nói "
+        "sạch *s* từ bản ghi nhiễu *y = s + n*, chỉ với bản ghi đó. Khi chạy thực tế không có tín hiệu sạch để tham "
+        "chiếu.")
     R.figure("fig_spectrogram.png", "Spectrogram biểu diễn năng lượng theo thời gian (trục x) và tần số (trục y). Tiếng "
-             "nói hiện ra thành các hài (harmonic) sáng xếp chồng; nhiễu lấp đầy khoảng trống giữa chúng. Tăng cường "
-             "tiếng nói cần đưa hình bên trái về gần nhất có thể với hình bên phải.")
-    R.p("Tại sao bài toán này quan trọng:")
-    R.bullets(["**Giao tiếp:** gọi điện thoại và gọi video, máy trợ thính và thiết bị hỗ trợ nghe.",
-               "**Tiền xử lý cho hệ thống khác:** nhận dạng tiếng nói (ASR), xác minh người nói và phát hiện từ khóa "
-               "đều kém đi khi có nhiễu.",
-               "**Làm sạch dữ liệu:** các kho dữ liệu text-to-speech (TTS) thu thập từ Internet thường bị nhiễu."])
-    R.h2("1.2  Những gì chúng tôi đã làm")
-    R.bullets(["Khảo sát các công trình gần đây và so sánh các phương pháp trên cùng một benchmark (Chương 3).",
-               "Xây dựng demo làm sạch tiếng nói và so sánh với mô hình chính thức của MP-SENet (Chương 4).",
-               "Cài đặt lại MP-SENet và giải thích từng thành phần một cách dễ hiểu (Chương 5).",
-               "Thiết kế và chạy nghiên cứu ablation thay đổi từng yếu tố một (Chương 6).",
-               "Đề xuất và cài đặt hai cải tiến; việc đánh giá được để lại do hết thời gian (Chương 7).",
-               "Đóng gói toàn bộ thành một repository có thể tái lập (Chương 8)."], numbered=True)
+             "nói là các hài sáng xếp chồng; nhiễu lấp vào khoảng trống giữa chúng. Tăng cường tiếng nói đưa hình bên "
+             "trái về gần hình bên phải.")
+    R.p("Bài toán xuất hiện trong nhiều ứng dụng:")
+    R.bullets(["gọi điện thoại, gọi video, máy trợ thính;",
+               "tiền xử lý cho nhận dạng tiếng nói (ASR), xác minh người nói và phát hiện từ khóa, vốn đều kém đi khi "
+               "có nhiễu;",
+               "làm sạch kho dữ liệu text-to-speech (TTS) thu thập từ Internet."])
+    R.h2("1.2  Nội dung đồ án")
+    R.bullets(["Khảo sát các công trình gần đây và so sánh phương pháp trên cùng một benchmark (Chương 3).",
+               "Xây dựng demo làm sạch tiếng nói, đối chiếu với mô hình chính thức của MP-SENet (Chương 4).",
+               "Cài đặt lại MP-SENet và phân tích từng thành phần (Chương 5).",
+               "Thiết kế và chạy ablation, mỗi lần thay đổi một yếu tố (Chương 6).",
+               "Đề xuất và cài đặt hai cải tiến; việc đánh giá để lại do hết thời gian tính toán (Chương 7).",
+               "Đóng gói thành một repository tái lập được (Chương 8)."], numbered=True)
 
     # ------------------------------------------------------------ 2 background
     R.h1("2  Kiến thức nền tảng")
     R.h2("2.1  Từ dạng sóng đến spectrogram")
-    R.p("Phần lớn hệ thống hiện đại làm việc trên **biến đổi Fourier thời gian ngắn (short-time Fourier transform, "
-        "STFT)**. Tín hiệu được cắt thành các khung ngắn chồng lên nhau (ở đây dài 25 ms, mỗi lần dịch 6.25 ms). Mỗi "
-        "khung được biến thành một phổ gồm **biên độ (magnitude)**, tức mỗi tần số to bao nhiêu, và **pha (phase)**, tức "
-        "mỗi tần số đang ở vị trí nào trong chu kỳ. Ở 16 kHz với FFT 400 điểm, mỗi khung có 201 bin tần số. STFT ngược "
-        "(iSTFT) biến spectrogram trở lại thành dạng sóng.")
-    R.p("Các hệ thống cũ chỉ làm sạch biên độ và dùng lại pha nhiễu, vì pha trông như ngẫu nhiên và khó dự đoán. Các "
-        "công trình mới hơn, trong đó có MP-SENet, cho thấy **ước lượng cả pha** mang lại chất lượng tốt hơn rõ rệt.")
+    R.p("Phần lớn hệ thống hiện nay làm việc trên **biến đổi Fourier thời gian ngắn (short-time Fourier transform, "
+        "STFT)**. Tín hiệu được cắt thành các khung ngắn chồng lên nhau, ở đây dài 25 ms và dịch 6.25 ms mỗi lần. Mỗi "
+        "khung thành một phổ gồm **biên độ (magnitude)**, tức mỗi tần số to bao nhiêu, và **pha (phase)**, tức mỗi tần "
+        "số đang ở vị trí nào trong chu kỳ. Ở 16 kHz với FFT 400 điểm, mỗi khung có 201 bin tần số. STFT ngược (iSTFT) "
+        "biến spectrogram trở lại dạng sóng.")
+    R.p("Hệ thống cũ chỉ làm sạch biên độ và dùng lại pha nhiễu, vì pha trông như ngẫu nhiên và khó dự đoán. MP-SENet "
+        "và một số công trình gần đây ước lượng cả pha và đạt chất lượng cao hơn.")
     R.h2("2.2  Masking và mapping")
-    R.bullets(["**Masking:** dự đoán cho mỗi bin thời gian–tần số một số trong khoảng 0 đến khoảng 1 rồi nhân với biên "
-               "độ nhiễu. Các bin bị nhiễu lấn át sẽ nhận giá trị nhỏ.",
-               "**Mapping:** dự đoán trực tiếp phổ sạch (biên độ, hoặc phần thực và phần ảo)."])
-    R.h2("2.3  Đo chất lượng như thế nào")
-    R.p("Tất cả bài báo trong báo cáo này dùng benchmark **VoiceBank-DEMAND**: 11,572 cặp nhiễu/sạch để huấn luyện từ "
+    R.p("Có hai cách dự đoán tiếng sạch. **Masking** dự đoán cho mỗi bin thời gian–tần số một hệ số, thường trong khoảng "
+        "0 đến 1, rồi nhân với biên độ nhiễu; bin bị nhiễu lấn át nhận hệ số nhỏ. **Mapping** dự đoán thẳng phổ sạch, "
+        "dưới dạng biên độ hoặc phần thực và phần ảo.")
+    R.h2("2.3  Đo chất lượng")
+    R.p("Các bài báo trong báo cáo đều dùng benchmark **VoiceBank-DEMAND** [11]: 11,572 cặp nhiễu/sạch để huấn luyện từ "
         "28 người nói và 824 cặp test từ 2 người nói chưa gặp, trộn với nhiễu ghi âm thật ở SNR 0–15 dB (huấn luyện) và "
-        "2.5–17.5 dB (test).")
+        "2.5–17.5 dB (test). Mọi metric dưới đây đều càng cao càng tốt.")
     R.table([["Metric", "Khoảng giá trị", "Ý nghĩa"],
-             ["PESQ (wide-band)", "1 – 4.5", "Chất lượng tiếng nói cảm nhận (ITU-T P.862.2). Con số chính của lĩnh vực."],
+             ["PESQ (wide-band)", "1 – 4.5", "Chất lượng tiếng nói cảm nhận (ITU-T P.862.2), metric chính để so sánh "
+              "giữa các bài báo."],
              ["STOI / ESTOI", "0 – 1", "Mức độ dễ hiểu (intelligibility) của tiếng nói."],
-             ["CSIG", "1 – 5", "Điểm ý kiến dự đoán cho *méo tiếng nói*."],
-             ["CBAK", "1 – 5", "Điểm ý kiến dự đoán cho *mức khó chịu của nhiễu nền*."],
-             ["COVL", "1 – 5", "Chất lượng *tổng thể* dự đoán."],
-             ["SSNR, SI-SDR", "dB", "Độ trung thực tín hiệu: dạng sóng gần với tín hiệu sạch đến đâu."]],
-            [3.4, 2.4, 10.6], caption="Các metric khách quan dùng trong báo cáo (tất cả đều càng cao càng tốt).",
-            center_cols=(1,))
+             ["CSIG", "1 – 5", "Điểm ý kiến dự đoán cho độ méo tiếng nói [12]."],
+             ["CBAK", "1 – 5", "Điểm ý kiến dự đoán cho mức khó chịu của nhiễu nền [12]."],
+             ["COVL", "1 – 5", "Điểm ý kiến dự đoán cho chất lượng tổng thể [12]."],
+             ["SSNR, SI-SDR", "dB", "Độ trung thực của dạng sóng so với tín hiệu sạch."]],
+            [3.4, 2.4, 10.6], caption="Các metric khách quan", center_cols=(1,))
 
     # ------------------------------------------------------------ 3 survey
     R.h1("3  Khảo sát tài liệu")
-    R.h2("3.1  Bức tranh tổng thể")
-    R.p(f"Các phương pháp công bố trong giai đoạn 2021–2025 chia thành ba nhóm (Hình {R.fig_no + 1}). Chúng đánh đổi giữa "
-        "độ chính xác trên các metric chuẩn, độ bền vững trong điều kiện mới, và chi phí tính toán.")
-    R.figure("fig_taxonomy.png", "Ba nhóm phương pháp tăng cường tiếng nói hiện đại, với các mô hình tiêu biểu cùng "
-             "ưu điểm (+) và nhược điểm (−) chính.")
-    R.figure("fig_timeline.png", "Dòng thời gian các bài báo được thảo luận trong chương này.", width_cm=15.5)
-    R.p("Năm xu hướng nổi bật:")
-    R.bullets(["**Mô hình hóa pha tường minh:** dự đoán trực tiếp pha, với các loss hiểu được hiện tượng quấn 2π.",
-               "**Huấn luyện theo metric:** một mạng discriminator học dự đoán PESQ, và mạng tăng cường được huấn luyện "
-               "để tối đa hóa giá trị đó.",
-               "**Mô hình chuỗi theo cả thời gian và tần số:** Conformer nhìn theo cả hai trục của spectrogram, nay đang "
-               "được thay bằng các mô hình state-space nhanh hơn (Mamba).",
-               "**Độ bền vững nhờ mô hình sinh:** diffusion và language model tổng quát hóa tốt hơn với nhiễu chưa gặp.",
-               "**Hiệu quả tính toán:** thiết kế thời gian thực, độ phức tạp thấp cho điện thoại và máy trợ thính "
-               "(ví dụ DeepFilterNet)."])
+    R.h2("3.1  Các bài báo gần đây tập trung vào đâu")
+    R.p("Từ 2022 đến 2025, nghiên cứu tăng cường tiếng nói một kênh xoay quanh ba vấn đề. Phần lớn hệ thống cũ chỉ làm "
+        "sạch biên độ rồi ghép lại với pha nhiễu, nên ở SNR thấp tiếng nói vẫn rè; **pha** vì thế trở thành đối tượng "
+        "được ước lượng riêng. **Hàm mục tiêu** là vấn đề kế tiếp: MSE hay L1 không khớp với cảm nhận của người nghe, "
+        "còn PESQ không lấy đạo hàm được để làm loss. Cuối cùng là **tổng quát hóa**. Mô hình học ánh xạ trực tiếp từ "
+        "nhiễu sang sạch đạt điểm cao trên benchmark nhưng kém đi khi gặp loại nhiễu lạ, nên các mô hình sinh "
+        "(diffusion, language model) được quan tâm trở lại.")
+    R.p("Đồ án bám vào hai vấn đề đầu thông qua MP-SENet, mô hình vừa ước lượng pha tường minh vừa học theo metric cảm "
+        "nhận. Vấn đề tổng quát hóa được bàn ở Mục 3.9 cho trường hợp tiếng Việt.")
+    R.p("Số liệu trong chương là số do tác giả công bố, phần lớn trên VoiceBank-DEMAND (Mục 2.3). Chúng không được đo "
+        f"lại trong cùng điều kiện nên chỉ dùng để so sánh tương đối. Hình {R.fig_no + 1} đặt các bài báo theo thời gian.")
+    R.figure("fig_timeline.png", "Dòng thời gian các bài báo trong chương.", width_cm=15.5)
 
-    papers = [
-        ("3.2  CMGAN: Conformer-based Metric GAN",
-         "S. Abdulatif, R. Cao, B. Yang. IEEE/ACM Transactions on Audio, Speech, and Language Processing (TASLP), "
-         "vol. 32, 2024. Tạp chí Q1; phiên bản ngắn tại Interspeech 2022.",
-         "Một encoder tích chập dense được nối với bốn khối *two-stage Conformer*, mô hình hóa ngữ cảnh lần lượt theo "
-         "thời gian rồi theo tần số. Tiếp theo là hai decoder: một decoder dự đoán mask biên độ, decoder còn lại tinh "
-         "chỉnh phần thực và phần ảo. Một *metric discriminator* học dự đoán PESQ, và generator được huấn luyện để đẩy "
-         "giá trị dự đoán đó lên.",
-         "PESQ 3.41, CSIG 4.63, CBAK 3.94, COVL 4.12, STOI 0.96, chỉ với 1.83 M tham số.",
-         ["Chất lượng rất tốt so với kích thước mô hình nhỏ.", "Conformer thời gian–tần số nắm bắt ngữ cảnh xa.",
-          "Được đánh giá kỹ trên khử nhiễu, khử vang và siêu phân giải."],
-         ["Pha chỉ được tinh chỉnh gián tiếp qua nhánh phức.",
-          "Chi phí attention tăng bậc hai theo độ dài câu; không causal (chưa chạy thời gian thực được).",
-          "Tính PESQ cho discriminator làm chậm quá trình huấn luyện."]),
-        ("3.3  MP-SENet: khử nhiễu song song biên độ và pha",
-         "Y.-X. Lu, Y. Ai, Z.-H. Ling. Interspeech 2023 (CORE A). Bản mở rộng đăng trên Neural Networks (2025).",
-         "Giữ backbone giống CMGAN nhưng dùng **hai decoder song song**: một cho biên độ (dạng mask) và một **ước lượng "
-         "pha tường minh**. Decoder pha dự đoán hai số cho mỗi bin rồi lấy góc bằng atan2, nên luôn cho ra một pha hợp "
-         "lệ. Các loss *anti-wrapping* đặc biệt so sánh pha chính xác qua ranh giới 2π.",
-         "PESQ 3.50, CSIG 4.73, CBAK 3.95, COVL 4.22, STOI 0.96, với khoảng 2.05 M tham số.",
-         ["Kết quả tốt nhất trong các mô hình cùng kích thước tại thời điểm công bố.",
-          "Mô hình đầu tiên ước lượng pha trực tiếp và ổn định.", "Mã nguồn và checkpoint chính thức được công khai."],
-         ["Sáu thành phần loss với trọng số chọn thủ công; không rõ thành phần nào quan trọng (đây là điều ablation "
-          "của chúng tôi kiểm tra).",
-          "Không causal; chỉ huấn luyện trên các loại nhiễu của VoiceBank-DEMAND.", "Metric GAN có thể overfit theo PESQ."]),
-        ("3.4  SGMSE+: diffusion dựa trên score cho tăng cường tiếng nói",
-         "J. Richter, S. Welker, J.-M. Lemercier, B. Lay, T. Gerkmann. IEEE/ACM TASLP, vol. 31, 2023. Tạp chí Q1.",
-         "Một *mô hình diffusion* làm việc trong miền STFT phức. Khi huấn luyện, mô hình định nghĩa một quá trình dần dần "
-         "đưa tiếng nói sạch về phía hỗn hợp nhiễu cộng nhiễu Gauss. Khi test, một mạng nơ-ron (NCSN++) chạy ngược quá "
-         "trình này từng bước, có điều kiện theo đầu vào nhiễu.",
-         "PESQ 2.93, ESTOI 0.87, SI-SDR 17.3 dB trên VoiceBank-DEMAND; tốt hơn rõ rệt so với mô hình discriminative khi "
-         "test trên dữ liệu từ một kho khác.",
-         ["Đầu ra tự nhiên và tổng quát hóa mạnh.", "Cùng framework cũng khử được tiếng vang."],
-         ["Chậm: khoảng 60 lần chạy mạng cho mỗi câu với mạng khoảng 65 M tham số.",
-          "Có thể “ảo giác” ra tiếng thở hoặc âm giống âm vị ở SNR thấp.",
-          "PESQ thấp hơn các mô hình discriminative tốt nhất."]),
-        ("3.5  StoRM: tái sinh ngẫu nhiên (stochastic regeneration)",
-         "J.-M. Lemercier, J. Richter, S. Welker, T. Gerkmann. IEEE/ACM TASLP, vol. 31, 2023. Tạp chí Q1.",
-         "Kết hợp hai hướng: một mạng dự đoán (discriminative) tạo ước lượng ban đầu, sau đó một mô hình diffusion "
-         "*tái sinh* các chi tiết nhỏ bắt đầu từ ước lượng đó thay vì từ nhiễu thuần.",
-         "Chất lượng tương đương SGMSE+ với ít bước lấy mẫu hơn nhiều và ít lỗi sinh hơn.",
-         ["Loại bỏ lỗi phát âm/tiếng thở giả của diffusion thuần.", "Lấy mẫu nhanh hơn nhiều so với SGMSE+."],
-         ["Phải huấn luyện và chạy hai mạng.", "Vẫn chậm hơn một mô hình discriminative đơn lẻ."]),
-        ("3.6  DOSE: diffusion dropout với prior thích nghi",
-         "W. Tai, Y. Lei, F. Zhou, G. Trajcevski, T. Zhong. NeurIPS 2023 (CORE A*).",
-         "Mô hình diffusion có điều kiện đôi khi bỏ qua đầu vào nhiễu. DOSE khắc phục bằng *diffusion dropout* khi huấn "
-         "luyện, buộc mô hình dựa vào điều kiện, và một *prior thích nghi* bắt đầu lấy mẫu từ một ước lượng nhiễu thay "
-         "vì nhiễu ngẫu nhiên. Chỉ cần hai bước lấy mẫu.",
-         "Tăng cường dựa trên diffusion hiệu quả, tổng quát hóa tốt và có phân tích lý thuyết.",
-         ["Rất ít bước lấy mẫu.", "Tận dụng tín hiệu điều kiện tốt hơn."],
-         ["PESQ vẫn thấp hơn rõ so với state of the art discriminative.", "Khó tinh chỉnh hơn."]),
-        ("3.7  GenSE: tăng cường tiếng nói như bài toán language modelling",
-         "J. Yao, H. Liu, C. Chen, Y. Hu, E. S. Chng, L. Xie. ICLR 2025 (CORE A*).",
-         "Tiếng nói được chuyển thành token rời rạc: token *ngữ nghĩa* từ một mô hình self-supervised và token *âm học* "
-         "từ một neural codec. Một language model trước hết ánh xạ token ngữ nghĩa nhiễu sang token sạch, rồi sinh token "
-         "âm học, dùng prompting để giữ giọng của người nói.",
-         "Độ tự nhiên (DNSMOS) và độ giống người nói cao trên bản ghi thực tế.",
-         ["Bền vững với nhiều loại méo.", "Một mô hình cho nhiều tác vụ."],
-         ["Rất lớn và chậm (giải mã autoregressive).",
-          "Có thể làm đổi từ hoặc đổi giọng; các metric intrusive như PESQ phạt điều này."]),
-    ]
-    for title, venue, method, result, pros, cons in papers:
-        R.h2(title)
-        R.p("*" + venue.replace("*", "\\*") + "*", color=MUTED)
-        R.p(f"**Ý tưởng.** {method}")
-        R.p(f"**Kết quả công bố.** {result}")
+    def pros_cons(pros, cons):
         R.table([["Ưu điểm", "Nhược điểm"]] + [[pros[i] if i < len(pros) else "", cons[i] if i < len(cons) else ""]
                                                 for i in range(max(len(pros), len(cons)))],
                 [8.2, 8.2], size=10, center_from=9)
 
+    R.h2("3.2  CMGAN")
+    R.p("CMGAN [1] nhắm vào hai điểm yếu của các mô hình miền thời gian–tần số trước nó: chỉ nhìn được ngữ cảnh cục bộ, "
+        "và học bằng loss khoảng cách vốn không phản ánh cảm nhận của người nghe.")
+    R.p("Đầu vào gồm ba kênh của phổ nhiễu: biên độ nén, phần thực và phần ảo. Sau dense encoder là bốn khối two-stage "
+        "Conformer. Mỗi khối chạy một Conformer dọc trục thời gian rồi một Conformer dọc trục tần số, nhờ vậy mỗi ô của "
+        "spectrogram thấy được cả câu nói theo hai chiều. Mô hình có hai decoder. Decoder mask làm sạch biên độ rồi ghép "
+        "với pha nhiễu; decoder phức dự đoán phần dư thực/ảo cộng thêm vào, và pha chỉ được sửa qua phần dư này. Khi "
+        "huấn luyện, một metric discriminator học dự đoán PESQ và kéo generator về phía điểm PESQ cao "
+        f"(Hình {R.fig_no + 1}).")
+    R.figure("paper_cmgan.png", "Kiến trúc CMGAN: (a) generator, (b) khối two-stage Conformer, (c) metric "
+             "discriminator. Trích Fig. 2 trong [1].", width_cm=15.5)
+    R.p("Trên VoiceBank-DEMAND, CMGAN đạt PESQ 3.41, CSIG 4.63, CBAK 3.94, COVL 4.12, SSNR 11.10 dB, STOI 0.96 với "
+        "1.83 M tham số. Bản tạp chí đánh giá thêm khử vang và siêu phân giải, kèm DNSMOS trên nhiều tập dữ liệu.")
+    pros_cons(["Chất lượng cao so với kích thước mô hình.", "Conformer thời gian–tần số nắm được ngữ cảnh xa.",
+               "Được đánh giá trên khử nhiễu, khử vang và siêu phân giải."],
+              ["Pha vẫn xuất phát từ pha nhiễu, chỉ được sửa gián tiếp qua nhánh phức.",
+               "Chi phí attention tăng bậc hai theo độ dài câu; không causal.",
+               "Tính PESQ cho discriminator làm huấn luyện chậm."])
+
+    R.h2("3.3  MP-SENet")
+    R.p("Pha trông như ngẫu nhiên và bị quấn trong khoảng (−π, π], nên các mô hình trước MP-SENet [2] hoặc giữ nguyên "
+        "pha nhiễu, hoặc sửa pha gián tiếp qua phổ phức. Khi nhiễu mạnh, biên độ đã sạch mà pha còn sai thì tiếng nói "
+        "vẫn rè.")
+    R.p("MP-SENet giữ encoder và TS-Conformer giống CMGAN, đổi đầu vào thành hai kênh (biên độ nén và pha), và thay hai "
+        f"decoder bằng hai nhánh song song (Hình {R.fig_no + 1}). Nhánh biên độ cho mask qua sigmoid học được với "
+        "β = 2, nên mask vừa giảm vừa khuếch đại được năng lượng. Nhánh pha dự đoán cặp (r, i) cho mỗi ô rồi lấy góc "
+        "bằng atan2, nên pha đầu ra luôn hợp lệ. Để học pha, bài báo dùng loss anti-wrapping trên pha tức thời, group "
+        "delay và tần số góc tức thời, đo sai số theo cung ngắn nhất trên vòng tròn. Các loss còn lại gồm biên độ, phổ "
+        "phức, dạng sóng và metric discriminator.")
+    R.figure("paper_mpsenet.png", "Kiến trúc và cách huấn luyện MP-SENet; phần mờ chỉ dùng khi huấn luyện. Trích Fig. 1 "
+             "trong [2].", width_cm=15)
+    R.p("MP-SENet đạt PESQ 3.50, CSIG 4.73, CBAK 3.95, COVL 4.22, STOI 0.96 trên VoiceBank-DEMAND với khoảng 2.05 M "
+        "tham số. So với CMGAN, mô hình chỉ lớn hơn khoảng 0.2 M tham số nhưng cao hơn ở mọi metric chất lượng. Bản mở "
+        "rộng [13] thêm loss nhất quán STFT và backbone TF-Transformer, đạt PESQ 3.60 trên VoiceBank-DEMAND và 3.62 trên "
+        "DNS Challenge, và áp dụng cho cả khử vang lẫn tăng băng thông.")
+    pros_cons(["PESQ cao nhất trong các mô hình cùng cỡ lúc công bố.", "Ước lượng pha trực tiếp và ổn định.",
+               "Có mã nguồn và checkpoint chính thức."],
+              ["Nhiều loss với trọng số chọn tay, không rõ loss nào quan trọng (Chương 6 kiểm tra điều này).",
+               "Không causal; chỉ huấn luyện trên các loại nhiễu của VoiceBank-DEMAND.",
+               "Metric GAN có thể overfit theo PESQ."])
+
+    R.h2("3.4  SGMSE+")
+    R.p("Mô hình học ánh xạ trực tiếp thường thuộc lòng các loại nhiễu trong tập huấn luyện. SGMSE+ [3] chọn cách khác: "
+        "học phân phối của tiếng nói sạch.")
+    R.p("Quá trình xuôi là một phương trình vi phân ngẫu nhiên (SDE) trong miền STFT phức. Spectrogram sạch bị kéo dần "
+        f"về phía bản ghi nhiễu y và cộng thêm nhiễu Gauss tăng dần (Hình {R.fig_no + 1}). Mạng NCSN++, một U-Net đa độ "
+        "phân giải khoảng 65 M tham số, học ước lượng score: hướng cần dịch chuyển để trạng thái hiện tại giống tiếng "
+        "sạch hơn. Lúc suy luận, mô hình xuất phát từ y cộng nhiễu Gauss rồi chạy ngược bằng bộ lấy mẫu "
+        "predictor-corrector. Khác diffusion thông thường, điểm xuất phát là chính bản ghi nhiễu chứ không phải nhiễu "
+        "thuần.")
+    R.figure("paper_sgmse.png", "Quá trình diffusion trên spectrogram: chiều xuôi thêm nhiễu vào tiếng sạch, chiều ngược "
+             "sinh lại tiếng sạch từng bước. Trích Fig. 1 trong [3].", width_cm=9.5)
+    R.p("Với 30 bước ngược, SGMSE+ đạt PESQ 2.93, ESTOI 0.87, SI-SDR 17.3 dB trên VoiceBank-DEMAND, thấp hơn các mô hình "
+        "discriminative. Bù lại, khi huấn luyện trên một kho và kiểm tra trên kho khác, SGMSE+ giữ chất lượng tốt hơn, "
+        "và được chấm cao nhất trong thí nghiệm nghe của bài. Cùng framework cũng cho kết quả tốt khi khử vang.")
+    pros_cons(["Đầu ra tự nhiên, tổng quát hóa tốt.", "Cùng framework khử được tiếng vang."],
+              ["Chậm: khoảng 60 lần chạy mạng 65 M tham số cho mỗi câu.",
+               "Có thể ảo giác ra tiếng thở hoặc âm giống âm vị ở SNR thấp.",
+               "PESQ thấp hơn các mô hình discriminative tốt nhất."])
+
+    R.h2("3.5  StoRM")
+    R.p("Mô hình dự đoán không ảo giác nhưng hay làm méo tiếng nói. Mô hình diffusion nghe tự nhiên nhưng chậm, và ở SNR "
+        "thấp có thể sinh ra tiếng thở hoặc âm vị không có trong bản ghi. StoRM [4] ghép hai cách lại.")
+    storm_fig = R.fig_no + 2
+    R.p("Mạng dự đoán D_θ chạy một lần, cho ước lượng D(y). Ước lượng này được cộng nhiễu Gauss làm điểm xuất phát, rồi "
+        "mô hình diffusion chạy vài bước ngược để tái sinh các chi tiết bị méo "
+        f"(Hình {R.fig_no + 1}). Hình {storm_fig} giải thích vì sao cách này hiệu quả. Mô hình dự đoán trả về trung bình "
+        "E[x|y] của mọi đáp án hợp lý, và điểm trung bình đó có thể nằm ngoài vùng tiếng nói hợp lý. Mô hình sinh tới "
+        "được vùng hợp lý nhưng phải đi đường dài. StoRM tới điểm trung bình trước, sau đó chỉ cần một bước ngắn.")
+    R.figure("paper_storm_pipeline.png", "Quy trình suy luận của StoRM: dự đoán, thêm nhiễu, rồi diffusion ngược. Trích "
+             "Fig. 4 trong [4].", width_cm=15)
+    R.figure("paper_storm_posterior.png", "Ba cách suy luận trên cùng phân phối hậu nghiệm p(x|y): mô hình dự đoán, mô "
+             "hình sinh và StoRM. Trích Fig. 5 trong [4].", width_cm=14)
+    R.p("Tác giả báo cáo StoRM loại được lỗi phát âm và tiếng thở giả của diffusion thuần, khử nhiễu tốt hơn trong điều "
+        "kiện khó, và giảm chi phí tính toán khoảng một bậc độ lớn nhờ cần ít bước lấy mẫu hơn mà không mất chất lượng. "
+        "Kết quả được kiểm chứng bằng cả metric khách quan và thí nghiệm nghe.")
+    pros_cons(["Không còn lỗi phát âm và tiếng thở giả của diffusion thuần.", "Lấy mẫu nhanh hơn nhiều so với SGMSE+."],
+              ["Phải huấn luyện và chạy hai mạng.", "Vẫn chậm hơn một mô hình discriminative đơn lẻ."])
+
+    R.h2("3.6  DOSE")
+    R.p("Diffusion có điều kiện cho tăng cường tiếng nói gặp hai vấn đề: mô hình có xu hướng bỏ qua bản ghi nhiễu (sụp "
+        "đổ điều kiện), và cần rất nhiều bước lấy mẫu.")
+    R.p(f"DOSE [5] giữ nguyên kiến trúc mạng và thêm hai kỹ thuật (Hình {R.fig_no + 1}). Khi huấn luyện, mẫu trung gian "
+        "x_t bị tắt ngẫu nhiên với xác suất p, buộc mạng dựa vào y để dự đoán thẳng tiếng sạch. Khi suy luận, mô hình "
+        "bắt đầu từ bản ghi nhiễu đã khuếch tán nhẹ thay vì nhiễu Gauss thuần, nên chỉ cần hai bước.")
+    R.figure("paper_dose.png", "DOSE: huấn luyện với dropout (trái) và lấy mẫu hai bước với prior thích nghi (phải). "
+             "Trích Figure 1 trong [5].", width_cm=14)
+    R.p("Theo tác giả, DOSE cho tiếng nói ổn định hơn, bám điều kiện tốt hơn và nhanh hơn các mô hình diffusion trước, "
+        "trên cả VoiceBank (cùng miền) lẫn CHiME-4 (lệch miền). Checkpoint VoiceBank trong mã nguồn chính thức đạt PESQ "
+        "khoảng 2.54, STOI 0.93, CSIG 3.84, CBAK 3.24, COVL 3.18, tức PESQ thấp hơn các mô hình discriminative gần 1 "
+        "điểm.")
+    pros_cons(["Rất ít bước lấy mẫu.", "Dùng tín hiệu điều kiện tốt hơn; gắn được vào nhiều mô hình diffusion."],
+              ["PESQ thấp hơn rõ so với mô hình discriminative tốt nhất.", "Khó tinh chỉnh hơn."])
+
+    R.h2("3.7  GenSE")
+    R.p("Người nghe đoán được từ bị nhiễu che nhờ ngữ cảnh. GenSE [6] đưa thông tin ngữ nghĩa đó vào mô hình bằng cách "
+        "coi khử nhiễu là bài toán language modelling trên token rời rạc.")
+    R.p(f"Bản ghi nhiễu được chuyển thành hai loại token (Hình {R.fig_no + 1}): token ngữ nghĩa lấy từ WavLM kết hợp "
+        "K-means, và token âm học từ codec SimCodec có một bộ lượng tử. Tầng N2S dịch token ngữ nghĩa nhiễu thành token "
+        "ngữ nghĩa sạch. Tầng S2S sinh token âm học sạch, lấy token của chính câu nhiễu làm gợi ý (token chain "
+        "prompting) để giữ âm sắc người nói. Decoder của SimCodec dựng lại dạng sóng.")
+    R.figure("paper_gense.png", "Mô hình phân cấp của GenSE: N2S sinh token ngữ nghĩa sạch, S2S sinh token âm học sạch. "
+             "Trích Figure 1 trong [6].", width_cm=12)
+    R.p("Tác giả báo cáo GenSE tốt hơn các hệ thống hiện có về chất lượng và khả năng tổng quát hóa, đo bằng DNSMOS, độ "
+        "giống người nói và thử nghiệm nghe trên dữ liệu nhiễu nặng. Bài không có PESQ trên thiết lập tương đương "
+        "VoiceBank-DEMAND nên không đưa được vào cùng bảng so sánh.")
+    pros_cons(["Bền với nhiều loại méo.", "Dùng được ngữ nghĩa; giữ âm sắc người nói."],
+              ["Lớn và chậm (giải mã tự hồi quy).",
+               "Có thể đổi từ hoặc đổi giọng; PESQ và các metric intrusive phạt điều này."])
+
     R.h2("3.8  Các công trình liên quan khác")
-    R.bullets(["**MetricGAN+** (Fu et al., Interspeech 2021): bộ ước lượng mask BLSTM được huấn luyện cùng một "
-               "discriminator học PESQ (PESQ 3.15). Đây là nguồn gốc của metric discriminator trong CMGAN và MP-SENet.",
-               "**DeepFilterNet** (Schröter et al., ICASSP 2022, cùng các bản v2/v3): tăng cường full-band (48 kHz) "
-               "thời gian thực bằng band gain kết hợp *deep filtering*; độ phức tạp rất thấp.",
-               "**SEMamba** (Chao et al., IEEE SLT 2024): thay các Conformer của MP-SENet bằng khối Mamba, có chi phí "
-               "tăng tuyến tính theo độ dài. Báo cáo PESQ 3.55, hoặc 3.69 khi dùng perceptual contrast stretching (PCS). "
-               "PCS là động lực cho cải tiến thứ hai của chúng tôi."])
-    R.h2("3.9  So sánh")
-    R.figure("fig_reported_pesq.png", "PESQ do các tác giả công bố trên tập test VoiceBank-DEMAND. Mô hình "
-             "discriminative dẫn đầu trên metric intrusive này; mô hình diffusion đánh đổi một phần PESQ lấy độ bền vững.",
-             width_cm=14)
+    R.bullets(["**MetricGAN+** [7] huấn luyện bộ ước lượng mask BLSTM cùng một discriminator học PESQ, đạt PESQ 3.15. "
+               "Metric discriminator và sigmoid học được trong CMGAN và MP-SENet đều bắt nguồn từ đây.",
+               "**DeepFilterNet** [8], cùng các bản v2 và v3, tăng cường full-band 48 kHz theo thời gian thực bằng hệ số "
+               "khuếch đại theo dải ERB kết hợp deep filtering. Độ phức tạp rất thấp.",
+               "**SEMamba** [9] thay các Conformer của MP-SENet bằng khối Mamba, có chi phí tăng tuyến tính theo độ dài "
+               "câu. PESQ 3.55, lên 3.69 khi thêm perceptual contrast stretching (PCS). Cải tiến thứ hai ở Chương 7 dựa "
+               "trên PCS."])
+
+    R.h2("3.9  Tăng cường tiếng nói cho tiếng Việt")
+    R.p("Tiếng nói tiếng Việt ngoài đời thực hiếm khi sạch, và các hệ thống hiện có kém đi rõ rệt khi gặp điều kiện thực "
+        "tế. Bản PhoWhisper-small [14], thuộc họ mô hình ASR tiếng Việt tốt nhất lúc công bố, có WER 6.33% trên VIVOS "
+        "(tiếng đọc, thu trong phòng yên tĩnh) nhưng 32.96% trên VLSP 2020 Task-2 (tiếng nói tự nhiên). Cuộc gọi di động "
+        "còn khó hơn: tín hiệu băng hẹp 8 kHz, chịu méo do codec, mất gói, nhiễu nền và tiếng vang [17]. Đó là những "
+        "đầu vào mà một mô hình tăng cường tiếng nói cho tiếng Việt phải xử lý.")
+    R.p("Các nghiên cứu trong nước hiện xử lý nhiễu theo hai cách, cả hai đều nằm bên trong một bài toán khác. Cách thứ "
+        "nhất là làm cho mô hình chịu được nhiễu. Nguyễn Thu Phương và cộng sự [15] trộn 200 giờ tiếng sạch với 2000 giờ "
+        "nhiễu thực tế của Việt Nam (tiếng người nói chồng, nhạc, giao thông, thiết bị văn phòng) ở sáu mức SNR từ 0 đến "
+        "15 dB để huấn luyện mô hình âm học cho ASR. VLSP 2021 tổ chức bài toán xác minh người nói trong môi trường nhiễu "
+        "với 50 giờ dữ liệu từ hơn 1,300 người nói [16]. Cách thứ hai là làm sạch dữ liệu trước khi dùng: hệ thống TTS "
+        "Smartcall tại VLSP 2020 và 2021 tiền xử lý dữ liệu nhiễu thu từ Internet rồi mới huấn luyện [20]. Ở cả hai "
+        "cách, chất lượng của chính tiếng nói sau xử lý không được đo; thước đo là WER, độ chính xác xác minh hay chất "
+        "lượng giọng tổng hợp.")
+    R.p("Việc đo chất lượng tiếng nói tiếng Việt đã có bước đầu. Bài toán đánh giá chất lượng tiếng nói (SQA) của VLSP "
+        "2025 [17] dùng 9,431 mẫu tiếng Việt ba miền được truyền qua mạng di động thật từ 2G đến 5G, chấm nhãn bằng "
+        "POLQA, một chuẩn cùng họ với PESQ. Đội đứng đầu dùng HuBERT để dự đoán điểm mà không cần tín hiệu tham chiếu. "
+        "Những mô hình dự đoán như vậy có thể dùng để kiểm tra một mô hình tăng cường tiếng nói có làm tăng chất lượng "
+        "cảm nhận trên tiếng Việt hay không, kể cả khi không có bản sạch để so.")
+    R.p("Chưa có bộ cặp nhiễu/sạch tiếng Việt nào được dùng rộng rãi như VoiceBank-DEMAND, và tăng cường tiếng nói cũng "
+        "chưa xuất hiện như một shared task riêng trong các kỳ VLSP nêu trên. Các mô hình tăng cường tiếng nói dùng cho "
+        "tiếng Việt vì thế đang được huấn luyện và đánh giá trên tiếng Anh. **Thanh điệu** là khác biệt lớn nhất. Tiếng "
+        "Việt có sáu thanh, phân biệt nhau bằng đường cao độ, nên một mô hình làm méo cao độ hoặc pha có thể làm đổi "
+        "nghĩa từ (ma, má, mà, mả, mã, mạ). Ước lượng pha tường minh như MP-SENet vì vậy càng đáng giá với tiếng Việt, "
+        "và kết quả cần được đánh giá bằng cả WER của ASR tiếng Việt chứ không chỉ PESQ.")
+    R.p(f"Dựng một benchmark tiếng Việt không đòi hỏi thu âm mới (Bảng {R.tab_no + 1}). VIVOS [18] thu trong phòng yên "
+        "tĩnh nên dùng được làm tiếng sạch. Bud500 [19] rộng hơn về giọng vùng miền nhưng lấy từ nguồn công khai như "
+        "podcast và sách nói, cần lọc trước khi dùng làm tiếng sạch. Nhiễu thực tế có thể thu theo cách của [15] hoặc "
+        "lấy từ DEMAND, MUSAN, rồi trộn ở các mức SNR như VoiceBank-DEMAND. Đây là hướng phát triển số 5 ở Mục 3.15.")
+    R.table([["Tài nguyên", "Vai trò với tăng cường tiếng nói", "Quy mô", "Ghi chú"],
+             ["VIVOS [18]", "nguồn tiếng sạch", "15 giờ", "tiếng đọc, thu trong phòng yên tĩnh"],
+             ["Bud500 [19]", "nguồn tiếng sạch (cần lọc)", "~500 giờ", "giọng ba miền, lấy từ podcast, sách nói"],
+             ["Nhiễu thực tế [15]", "nguồn nhiễu", "2000 giờ", "tiếng người, nhạc, giao thông, văn phòng"],
+             ["VLSP 2021 SV [16]", "kiểm tra tác vụ sau tăng cường", "50 giờ, >1,300 người nói",
+              "xác minh người nói trong môi trường nhiễu"],
+             ["VLSP 2025 SQA [17]", "đánh giá chất lượng cảm nhận", "9,431 mẫu, 8 kHz", "mạng di động 2G–5G, nhãn POLQA"],
+             ["PhoWhisper [14]", "đo WER sau tăng cường", "tinh chỉnh trên 844 giờ", "mô hình ASR tiếng Việt mã nguồn mở"]],
+            [3.2, 4.4, 3.4, 5.4], caption="Tài nguyên tiếng Việt cho tăng cường tiếng nói", size=9.5, center_cols=(2,))
+
+    R.h2("3.10  So sánh")
+    R.p(f"Trên VoiceBank-DEMAND (Hình {R.fig_no + 1}, Bảng {R.tab_no + 1}), các mô hình discriminative dẫn đầu PESQ. Các "
+        "mô hình diffusion chấp nhận PESQ thấp hơn để đổi lấy độ bền khi dữ liệu lệch miền.")
+    R.figure("fig_reported_pesq.png", "PESQ do các tác giả công bố trên tập test VoiceBank-DEMAND.", width_cm=14)
     R.table([["Mô hình", "Nơi công bố", "Nhóm", "PESQ", "CSIG", "CBAK", "COVL", "Tham số"],
              ["Đầu vào nhiễu", "–", "–", "1.97", "3.35", "2.44", "2.63", "–"],
-             ["MetricGAN+", "Interspeech'21", "Discriminative", "3.15", "4.14", "3.16", "3.64", "–"],
+             ["MetricGAN+", "Interspeech'21", "Dự đoán", "3.15", "4.14", "3.16", "3.64", "–"],
              ["SGMSE+", "TASLP'23", "Diffusion", "2.93", "–", "–", "–", "~65 M"],
-             ["CMGAN", "TASLP'24", "Discriminative", "3.41", "4.63", "3.94", "4.12", "1.83 M"],
-             ["MP-SENet", "Interspeech'23", "Discriminative", "3.50", "4.73", "3.95", "4.22", "2.05 M"],
-             ["SEMamba (+PCS)", "SLT'24", "Discriminative", "3.55 (3.69)", "–", "–", "–", "~2 M"]],
-            [2.9, 2.6, 2.6, 2.0, 1.4, 1.4, 1.4, 1.6], highlight=(5,),
-            caption="Kết quả công bố trên VoiceBank-DEMAND (\"–\" = không báo cáo trong thiết lập tương đương).",
+             ["DOSE (checkpoint)", "NeurIPS'23", "Diffusion", "2.54", "3.84", "3.24", "3.18", "–"],
+             ["CMGAN", "TASLP'24", "Dự đoán", "3.41", "4.63", "3.94", "4.12", "1.83 M"],
+             ["MP-SENet", "Interspeech'23", "Dự đoán", "3.50", "4.73", "3.95", "4.22", "2.05 M"],
+             ["SEMamba (+PCS)", "SLT'24", "Dự đoán", "3.55 (3.69)", "–", "–", "–", "~2 M"]],
+            [3.1, 2.6, 2.2, 2.0, 1.4, 1.4, 1.4, 1.6], highlight=(6,),
+            caption="Kết quả công bố trên VoiceBank-DEMAND (\"–\" = không báo cáo trong thiết lập tương đương)",
             center_from=3)
-    R.callout("Vì sao chọn MP-SENet", [
-        "MP-SENet cho độ chính xác trên mỗi tham số tốt nhất trong các mô hình có mã nguồn công khai, kết hợp phần lớn "
-        "xu hướng hiện nay (TF-Conformer, pha tường minh, metric GAN, loss đa miền), và các mô hình sau như SEMamba được "
-        "xây dựng dựa trên nó. Vì vậy hiểu được thành phần nào của nó quan trọng có ích vượt ra ngoài riêng mô hình này."])
-    R.h2("3.10  Tình hình tại Việt Nam")
-    R.p("Chúng tôi tìm thấy rất ít bài báo chuyên về tăng cường tiếng nói của các nhóm Việt Nam trên tạp chí Q1/Q2 hoặc "
-        "hội nghị A/A\\*. Nhiễu chủ yếu được xử lý *bên trong* các bài toán khác:")
-    R.bullets(["**ASR bền vững:** ví dụ, một nghiên cứu năm 2025 trên *Tạp chí Khoa học* bổ sung 2,000 giờ nhiễu thực "
-               "tế của Việt Nam vào kho huấn luyện 200 giờ ở sáu mức SNR và giảm tỉ lệ lỗi từ (WER) trên các tập test "
-               "nhiễu.",
-               "**Làm sạch dữ liệu TTS:** các hệ thống text-to-speech tại VLSP 2020/2021 khử nhiễu các bản ghi thu thập "
-               "hoặc bị nhiễu trước khi huấn luyện.",
-               "**Khoảng trống còn mở:** chưa có benchmark nhiễu/sạch tiếng Việt công khai tương đương VoiceBank-DEMAND. "
-               "Vì tiếng Việt là ngôn ngữ có thanh điệu, sai lệch về cao độ và pha có thể ảnh hưởng đến độ dễ hiểu nhiều "
-               "hơn so với tiếng Anh."])
+    R.p(f"PESQ không phản ánh chi phí. Với ngân sách tính toán của một đồ án, số lần chạy mạng và kích thước mô hình quan "
+        f"trọng không kém (Bảng {R.tab_no + 1}).")
+    R.table([["Mô hình", "Xử lý pha", "Lần chạy mạng / câu", "Kích thước", "Điểm mạnh chính", "Điểm yếu chính"],
+             ["CMGAN", "gián tiếp (phần dư phức)", "1", "1.83 M", "nhỏ, PESQ cao", "pha còn phụ thuộc pha nhiễu"],
+             ["MP-SENet", "tường minh (atan2)", "1", "2.05 M", "PESQ cao nhất cùng cỡ, có checkpoint",
+              "không causal, nhiều loss chọn tay"],
+             ["SGMSE+", "ngầm trong phổ phức", "~60", "~65 M", "tổng quát hóa, tự nhiên", "chậm, có thể ảo giác"],
+             ["StoRM", "ngầm trong phổ phức", "1 + vài bước", "2 mạng", "ít ảo giác, ít bước hơn SGMSE+",
+              "phải huấn luyện hai mạng"],
+             ["DOSE", "miền dạng sóng", "2", "tùy backbone", "rất ít bước", "PESQ thấp"],
+             ["GenSE", "không trực tiếp (token)", "giải mã tự hồi quy", "lớn", "bền với nhiều loại méo",
+              "có thể đổi từ, đổi giọng"]],
+            [2.0, 2.9, 2.3, 1.9, 3.7, 3.6], highlight=(2,), caption="So sánh định tính các phương pháp", size=9,
+            center_cols=(2, 3))
+
+    R.h2("3.11  Lựa chọn MP-SENet")
+    R.p("Nhóm chọn MP-SENet làm mô hình chính của đồ án. Trong các mô hình có mã nguồn công khai ở cùng cỡ, MP-SENet có "
+        "PESQ cao nhất (3.50) và hơn CMGAN ở mọi metric chất lượng.")
+    R.p("Chi phí là lý do thứ hai. Mô hình có 2.05 M tham số và chạy một lần cho mỗi câu, nên một GPU đủ để huấn luyện "
+        "nhiều lần chạy ablation. SGMSE+ cần khoảng 60 lần chạy một mạng 65 M tham số cho mỗi câu, còn GenSE là language "
+        "model lớn; cả hai vượt xa ngân sách của đồ án.")
+    R.p("Tác giả công bố cả mã nguồn lẫn checkpoint, nên bản cài đặt lại của nhóm so được trực tiếp với mô hình gốc bằng "
+        "cùng bộ metric. MP-SENet cũng gom phần lớn ý tưởng đang được dùng (TF-Conformer, pha tường minh, metric GAN, "
+        "loss đa miền) và là nền của SEMamba. Biết thành phần nào của MP-SENet thực sự có tác dụng thì kết luận dùng "
+        "được cho cả các mô hình đi sau.")
+
+    R.h2("3.12  Ba hướng giải bài toán hiện nay")
+    R.p(f"Các phương pháp hiện nay chia thành ba hướng (Hình {R.fig_no + 1}).")
+    R.figure("fig_taxonomy.png", "Ba nhóm phương pháp tăng cường tiếng nói, với các mô hình tiêu biểu cùng ưu điểm (+) "
+             "và nhược điểm (−) chính.")
+    R.p("**Hướng discriminative** trên miền thời gian–tần số học ánh xạ trực tiếp từ nhiễu sang sạch, dưới dạng mask "
+        "hoặc ánh xạ phổ, và chạy một lần cho mỗi câu. MetricGAN+, CMGAN, MP-SENet, SEMamba và DeepFilterNet thuộc hướng "
+        "này. Mô hình nhỏ, nhanh, có PESQ cao nhất trên benchmark chuẩn. Đầu ra lại nghiêng về đáp án trung bình, nên "
+        "đôi khi làm méo tiếng nói và kém bền với nhiễu lạ.")
+    R.p("**Mô hình sinh dạng diffusion** (SGMSE+, StoRM, DOSE) học phân phối tiếng sạch rồi sinh lại qua nhiều bước khử "
+        "nhiễu nhỏ, có điều kiện theo bản ghi nhiễu. Đầu ra tự nhiên và tổng quát hóa tốt. Đổi lại là tốc độ và nguy cơ "
+        "ảo giác, nên các bài mới tập trung giảm số bước.")
+    R.p("**Hướng thứ ba** dùng language model trên token rời rạc, đại diện là GenSE. Tiếng nói được chuyển thành token "
+        "ngữ nghĩa và token âm học, rồi language model sinh token sạch. Đây là hướng bền nhất với các loại méo vì mô "
+        "hình hiểu nội dung, nhưng cũng lớn nhất, chậm nhất và có thể đổi từ hoặc đổi giọng.")
+    R.p(f"Hình {storm_fig} (StoRM, Fig. 5) cho thấy khác biệt giữa hai hướng đầu: mô hình dự đoán đứng ở trung bình của "
+        "các đáp án hợp lý, mô hình sinh chọn hẳn một đáp án, còn StoRM đi qua trung bình trước rồi mới chọn.")
+
+    R.h2("3.13  Vì sao dùng MP-SENet cho demo")
+    R.p("MP-SENet chạy một lần cho mỗi câu nên làm sạch được một file ghi âm ngay lúc trình bày, kể cả trên CPU. Với "
+        "diffusion, mỗi câu cần hàng chục lần chạy mạng và người xem phải chờ.")
+    R.p("Checkpoint của tác giả cho phép đặt ba thứ cạnh nhau: bản ghi nhiễu, đầu ra mô hình của nhóm và đầu ra mô hình "
+        "gốc, tất cả chấm bằng cùng bộ metric. Các thành phần của mô hình cũng tách bạch (decoder pha, metric "
+        "discriminator, backbone), nên demo cho nghe được hậu quả khi bỏ từng phần, ví dụ tiếng rè khi thay decoder pha "
+        "bằng pha nhiễu (a03).")
+
+    R.h2("3.14  MP-SENet xử lý và chạy như thế nào")
+    R.p("Khi suy luận, một file ghi âm đi qua năm bước (chi tiết từng khối ở Chương 5):")
+    R.bullets(["**Bước 1.** Đọc file, resample về 16 kHz, chuẩn hóa âm lượng về RMS đơn vị và lưu lại hệ số.",
+               "**Bước 2.** STFT với cửa sổ 25 ms, bước 6.25 ms (FFT 400 điểm), được 201 bin tần số; tách biên độ và "
+               "pha, nén biên độ bằng lũy thừa 0.3.",
+               "**Bước 3.** Xếp biên độ nén và pha thành tensor 2 kênh, đưa qua dense encoder (giảm 201 xuống 100 bin) "
+               "và bốn khối TS-Conformer.",
+               "**Bước 4.** Decoder biên độ cho mask trong khoảng (0, 2) để nhân với biên độ nén; decoder pha cho pha "
+               "qua atan2.",
+               "**Bước 5.** Giải nén biên độ, ghép với pha thành phổ phức, iSTFT ra dạng sóng, chia lại hệ số âm lượng "
+               "rồi ghi file."])
+    R.p("Lúc huấn luyện, mỗi bước lấy một batch đoạn 2 giây và chạy generator. PESQ thật được tính trên CPU cho từng câu "
+        "để cập nhật metric discriminator, sau đó generator được cập nhật bằng tổng có trọng số của các loss: biên độ, "
+        "pha anti-wrapping, phổ phức, dạng sóng, nhất quán STFT và metric. Checkpoint được chọn theo PESQ trên hai người "
+        "nói validation tách riêng; tập test 824 câu chỉ dùng một lần ở cuối.")
+    R.p("Các lệnh làm sạch một file, chấm điểm toàn bộ tập test và mở notebook nghe so sánh nằm ở Chương 4. Kết quả gồm "
+        "file wav đã làm sạch, metric của từng câu (`per_file.csv`), giá trị trung bình (`summary.json`: PESQ, CSIG, "
+        "CBAK, COVL, SSNR, STOI, ESTOI, SI-SDR) và spectrogram trước/sau trong notebook. Mỗi lần chạy chỉ huấn luyện 5 "
+        "epoch nên điểm tuyệt đối thấp hơn 3.50 của bài báo. So sánh giữa các lần chạy vẫn công bằng vì cùng ngân sách "
+        "(Chương 6).")
+
+    R.h2("3.15  Hướng phát triển")
+    R.p(f"Ba hướng đầu trong Bảng {R.tab_no + 1} đã có phần cài đặt trong repository; hai hướng sau là việc tiếp theo.")
+    R.table([["Hướng phát triển", "Làm gì", "Phương pháp và cách đánh giá"],
+             ["1. Tìm thành phần nào quan trọng", "Bỏ hoặc thay từng thành phần: metric GAN, loss pha, decoder pha, "
+              "backbone, nén biên độ, độ sâu.", "Ablation một yếu tố mỗi lần (a01–a10), cùng seed và ngân sách; so "
+              "ΔPESQ, SI-SDR, STOI; kiểm định cặp trên điểm từng câu (Chương 6)."],
+             ["2. Cải tiến khâu huấn luyện", "Thêm loss STFT đa phân giải (P1); làm sắc mục tiêu bằng PCS (P2); kết hợp "
+              "hai cách (P3).", "Kiến trúc không đổi nên chi phí suy luận giữ nguyên; so với baseline a00 trên cùng tập "
+              "test (Chương 7)."],
+             ["3. Backbone nhẹ và nhanh hơn", "Thay TS-Conformer bằng khối Mamba như SEMamba; giảm số khối từ 4 xuống 2 "
+              "(a09).", "Đo PESQ cùng số tham số và real-time factor; chi phí Mamba tăng tuyến tính theo độ dài câu."],
+             ["4. Chạy thời gian thực", "Chuyển mô hình sang causal để dùng trong cuộc gọi, máy trợ thính.",
+              "Tích chập causal, attention theo khối với độ nhìn trước giới hạn, STFT theo luồng; đo độ trễ và mức giảm "
+              "PESQ so với bản không causal."],
+             ["5. Dữ liệu mới, tiếng Việt", "Huấn luyện và đánh giá ngoài VoiceBank-DEMAND; xây tập nhiễu/sạch tiếng "
+              "Việt.", "Trộn tiếng Việt sạch (ví dụ VIVOS) với nhiễu DEMAND/MUSAN ở SNR 0–15 dB, fine-tune từ "
+              "checkpoint; huấn luyện thêm trên DNS-Challenge và test chéo kho; đo cả WER của ASR tiếng Việt sau tăng "
+              "cường."]],
+            [3.6, 5.6, 7.2], caption="Các hướng phát triển từ MP-SENet", size=9.5, center_from=9)
+    R.p("Ngoài ra có thể ghép với hướng sinh theo kiểu StoRM: dùng MP-SENet đã huấn luyện làm mạng dự đoán, rồi huấn "
+        "luyện một mô hình diffusion nhỏ chạy vài bước để tái sinh chi tiết. Tốc độ và PESQ của MP-SENet được giữ, và "
+        "tiếng bết do đáp án trung bình có thể giảm.")
 
     # ------------------------------------------------------------ 4 demo
     R.h1("4  Demo")
     R.p("Demo gồm ba phần. Mọi đầu ra đều được chấm bằng cùng một đoạn mã metric nên phép so sánh là công bằng.")
     R.bullets(["**Mô hình của chúng tôi:** `python -m se.enhance` làm sạch một file wav hoặc cả thư mục bằng một "
-               "checkpoint đã huấn luyện (ví dụ baseline a00).",
+               "checkpoint đã huấn luyện (ví dụ baseline a00); `python -m se.evaluate` chấm điểm toàn bộ tập test.",
                "**So sánh bằng tai nghe:** `notebooks/demo.ipynb` tăng cường một vài câu test bằng baseline và các "
-               "checkpoint ablation, phát lại âm thanh, hiển thị spectrogram và metric cho từng câu. Một số hiệu ứng, như "
-               "việc thiếu ước lượng pha, nghe thấy rõ hơn là đọc từ PESQ.",
+               "checkpoint ablation, phát lại âm thanh, hiển thị spectrogram và metric cho từng câu. Thiếu ước lượng "
+               "pha nghe ra rõ hơn là nhìn vào PESQ.",
                "**Mô hình chính thức (tham chiếu):** `scripts/demo_official_mpsenet.sh` tải mã nguồn và checkpoint "
-               "VoiceBank-DEMAND đã huấn luyện sẵn của tác giả, tăng cường 824 file test và chấm điểm bằng metric của "
-               "chúng tôi."])
-    R.code(["python -m se.enhance --ckpt runs/a00_baseline/checkpoints/best.pt --input noisy.wav --output out/",
+               "VoiceBank-DEMAND của tác giả, tăng cường 824 file test và chấm bằng metric của nhóm để làm mốc tham "
+               "chiếu."])
+    R.code(["python -m se.enhance  --ckpt runs/a00_baseline/checkpoints/best.pt --input noisy.wav --output out/",
+            "python -m se.evaluate --ckpt runs/a00_baseline/checkpoints/best.pt --save_wavs",
             "jupyter notebook notebooks/demo.ipynb",
             "bash scripts/demo_official_mpsenet.sh data/voicebank_demand_16k"])
 
@@ -1014,6 +1174,14 @@ def build(out_docx: Path, results_csv: Path, data_root: Path):
         "R. Yamamoto, E. Song, J.-M. Kim. Parallel WaveGAN: A fast waveform generation model based on generative adversarial networks with multi-resolution spectrogram. ICASSP 2020.",
         "C. Valentini-Botinhao, X. Wang, S. Takaki, J. Yamagishi. Investigating RNN-based speech enhancement methods for noise-robust text-to-speech. SSW 2016.",
         "Y. Hu, P. C. Loizou. Evaluation of objective quality measures for speech enhancement. IEEE TASLP, 16(1), 2008.",
+        "Y.-X. Lu, Y. Ai, Z.-H. Ling. Explicit estimation of magnitude and phase spectra in parallel for high-quality speech enhancement. arXiv:2308.08926, 2023.",
+        "T.-T. Le, L. T. Nguyen, D. Q. Nguyen. PhoWhisper: Automatic speech recognition for Vietnamese. ICLR 2024 Tiny Papers.",
+        "Nguyễn Thu Phương, Nguyễn Thị Dung, Nguyễn Quốc Bảo. Improving acoustic modeling for Vietnamese speech recognition via noise modeling. Tạp chí Khoa học, 54(4A), 83–91, 2025.",
+        "VLSP 2021 – SV challenge: Vietnamese speaker verification in noisy environments. VNU Journal of Science: Computer Science and Communication Engineering, 38(1), 2022.",
+        "B. T. Ta, M. T. Le, Q. T. Le, V. H. Do. VLSP 2025 shared task: Speech quality assessment for Vietnamese telecommunication. VLSP 2025.",
+        "H.-T. Luong, H.-Q. Vu. A non-expert Kaldi recipe for Vietnamese speech recognition system. WLSI/OIAF4HLT 2016.",
+        "A. Pham, K. L. Tran, L. Nguyen, T. D. Cao, P. Phan, D. A. Nguyen. Bud500: A comprehensive Vietnamese ASR dataset. 2024.",
+        "B. H. Le, V. H. Nguyen, B. Q. Dam et al. TTS – VLSP 2021: Development of Smartcall Vietnamese text-to-speech. VNU Journal of Science: Computer Science and Communication Engineering, 38(1), 2022.",
     ]
     for i, ref in enumerate(refs, 1):
         q = R.doc.add_paragraph()
