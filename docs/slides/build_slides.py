@@ -369,15 +369,47 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
         background(s, INK if dark else WHITE)
         return s
 
-    # 1 ── title ---------------------------------------------------------
-    s = new(dark=True)
-    text(s, 0.8, 1.8, 9.5, 0.5, "XỬ LÝ TIẾNG NÓI", size=16, color=AMBER, bold=True)
-    text(s, 0.8, 2.35, 11.5, 1.9, ["Tăng cường tiếng nói:", "khảo sát và nghiên cứu ablation MP-SENet"], size=42,
-         bold=True, font=HEAD, color=WHITE, spacing=0)
-    text(s, 0.8, 4.75, 11.5, 1.2, ["Châu Kiến Đạt (25C15036)   ·   Nguyễn Vĩ Khang (25C15043)",
-                                   "Giảng viên: PGS.TS. Đinh Điền, TS. Châu Thành Đức",
-                                   "Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM · 2026"],
-         size=15, color="A79DB0")
+    # 1 ── title (fit@hcmus course template) ----------------------------------
+    s = new()
+    BLUE = "3B78D8"
+    frame = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.3), Inches(0.3), Inches(W - 0.6), Inches(H - 0.6))
+    frame.fill.background()
+    frame.line.color.rgb = rgb(BLUE)
+    frame.line.width = Pt(2.5)
+    frame.shadow.inherit = False
+    logo = ROOT / "docs" / "slides" / "assets" / "fit_hcmus_logo.png"
+    if logo.exists():
+        s.shapes.add_picture(str(logo), Inches(0.55), Inches(0.5), width=Inches(1.75))
+    text(s, 6.3, 0.52, 6.5, 0.45, "Đồ án môn học xử lý tiếng nói - TTNT_K35", size=18, align=PP_ALIGN.RIGHT)
+    text(s, 0.8, 1.45, W - 1.6, 0.9, "Tăng cường tiếng nói", size=44, align=PP_ALIGN.CENTER)
+    text(s, 1.2, 2.35, W - 2.4, 1.0, "(Khảo sát các phương pháp gần đây và nghiên cứu ablation trên MP-SENet)",
+         size=24, align=PP_ALIGN.CENTER)
+    text(s, 0.8, 3.3, W - 1.6, 0.55, "29/11/2026", size=24, align=PP_ALIGN.CENTER)
+
+    def avatar(sl, x, y, w, h):
+        bg = sl.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x), Inches(y), Inches(w), Inches(h))
+        bg.fill.solid()
+        bg.fill.fore_color.rgb = rgb("F2F2F2")
+        bg.line.fill.background()
+        bg.shadow.inherit = False
+        for shp, (sx, sy, sw, sh) in [(MSO_SHAPE.OVAL, (0.32, 0.12, 0.36, 0.44)),
+                                      (MSO_SHAPE.ROUND_2_SAME_RECTANGLE, (0.16, 0.62, 0.68, 0.30))]:
+            o = sl.shapes.add_shape(shp, Inches(x + sx * w), Inches(y + sy * h), Inches(sw * w), Inches(sh * h))
+            o.fill.background()
+            o.line.color.rgb = rgb("111111")
+            o.line.width = Pt(4)
+            o.shadow.inherit = False
+            if shp == MSO_SHAPE.ROUND_2_SAME_RECTANGLE:
+                o.adjustments[0] = 0.5
+
+    members = [("25C15036 - Châu Kiến Đạt", "25C1503681@student.hcmus.edu.vn"),
+               ("25C15043 - Nguyễn Vĩ Khang", "25C1504351@student.hcmus.edu.vn")]
+    for k, (who, mail) in enumerate(members):
+        x = 0.95 + k * 6.05
+        avatar(s, x, 4.25, 1.55, 1.75)
+        text(s, x + 1.8, 4.65, 4.1, 1.0, [who, mail], size=17, spacing=6)
+    text(s, 0.8, 6.32, W - 1.6, 0.4, "Giảng viên: PGS.TS. Đinh Điền, TS. Châu Thành Đức", size=14, color=MUTED,
+         align=PP_ALIGN.CENTER)
     s.notes_slide.notes_text_frame.text = (
         "Giới thiệu nhóm và đề tài: tăng cường tiếng nói một kênh. Chúng tôi khảo sát các công trình gần đây, cài đặt "
         "lại và phân tích MP-SENet, chạy nghiên cứu ablation thay đổi từng yếu tố một và đề xuất hai cải tiến.")
