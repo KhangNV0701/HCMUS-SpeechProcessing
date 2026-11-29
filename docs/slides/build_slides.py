@@ -445,70 +445,32 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
              size=14)
     footer(s, n)
 
-    # 5-6 ── the two papers closest to MP-SENet ---------------------------
-    papers = [
-        ("CMGAN: Conformer-based Metric GAN", "Abdulatif, Cao, Yang · IEEE/ACM TASLP 2024 (Q1) · tiền thân của MP-SENet",
-         ["Dense encoder → 4 Conformer hai giai đoạn (thời gian, tần số)",
-          "Decoder mask cho biên độ + decoder phức tinh chỉnh phần thực/ảo",
-          "Discriminator MetricGAN học PESQ → generator tối đa hóa nó"],
-         ["Kết quả mạnh chỉ với 1.83 M tham số", "TF-Conformer nắm ngữ cảnh xa theo thời gian & tần số",
-          "Đánh giá kỹ: khử nhiễu, khử vang, siêu phân giải"],
-         ["Pha chỉ được tinh chỉnh gián tiếp", "Attention bậc hai, không causal",
-          "Tính PESQ trong vòng huấn luyện rất chậm"],
-         ("3.41", "PESQ trên VB-D"),
-         "So với MP-SENet: cùng backbone và metric GAN; MP-SENet thêm decoder pha tường minh (+0.09 PESQ)."),
-        ("SEMamba: Mamba cho tăng cường tiếng nói", "Chao et al. · IEEE SLT 2024 · xây dựng trực tiếp trên MP-SENet",
-         ["Giữ nguyên khung MP-SENet: encoder, decoder biên độ + pha, các loss",
-          "Thay khối TS-Conformer bằng khối Mamba (state-space) hai chiều",
-          "Thêm perceptual contrast stretching (PCS) cho mục tiêu huấn luyện"],
-         ["Chi phí tuyến tính theo độ dài câu (attention: bậc hai)", "PESQ cao nhất trong nhóm ~2 M tham số",
-          "PCS chỉ đổi khâu huấn luyện, không tốn chi phí suy luận"],
-         ["Cần kernel CUDA riêng cho Mamba", "Vẫn không causal (hai chiều)",
-          "PCS chủ yếu được kiểm chứng bằng PESQ"],
-         ("3.69", "PESQ trên VB-D (có PCS)"),
-         "So với MP-SENet: chỉ đổi backbone (3.55) và thêm PCS (3.69); PCS là động lực cho đề xuất P2 của nhóm."),
-    ]
-    for k, (h, venue, method, pros, cons, stat, link) in enumerate(papers):
-        s = new()
-        title(s, h, venue)
-        box(s, 0.6, 1.8, 7.9, 2.05, fill=TINT)
-        text(s, 0.85, 1.95, 7.4, 0.4, "Phương pháp", size=16, bold=True, color=MAGENTA)
-        text(s, 0.85, 2.35, 7.4, 1.5, ["• " + m for m in method], size=15)
-        box(s, 0.6, 4.05, 3.85, 2.2, fill=WHITE, line=LINE)
-        text(s, 0.85, 4.2, 3.4, 0.4, "Ưu điểm", size=16, bold=True, color=GOOD)
-        text(s, 0.85, 4.6, 3.4, 1.6, ["• " + p for p in pros], size=14)
-        box(s, 4.65, 4.05, 3.85, 2.2, fill=WHITE, line=LINE)
-        text(s, 4.9, 4.2, 3.4, 0.4, "Nhược điểm", size=16, bold=True, color=CORAL)
-        text(s, 4.9, 4.6, 3.4, 1.6, ["• " + c for c in cons], size=14)
-        box(s, 8.9, 1.8, 3.85, 4.45, fill=PLUM)
-        text(s, 9.1, 2.5, 3.45, 1.5, stat[0], size=72, bold=True, font=HEAD, color=AMBER, align=PP_ALIGN.CENTER)
-        text(s, 9.1, 4.0, 3.45, 0.5, stat[1], size=16, color=WHITE, align=PP_ALIGN.CENTER)
-        footer(s, n)
-
-    # 7 ── comparison with MP-SENet ----------------------------------------
+    # 5 ── the two papers closest to MP-SENet, side by side --------------------
     s = new()
-    title(s, "So sánh với phương pháp đang làm", "PESQ (wb) trên tập test VoiceBank-DEMAND · cùng benchmark, cùng cỡ ~2 M tham số")
-    ours = None
-    if results:
-        b = next((r for r in results if r["run"] == "a00_baseline"), None)
-        ours = float(fnum(b["pesq"], 3)) if b else None
-    cats = ["Đầu vào nhiễu", "CMGAN (TASLP'24)", "MP-SENet (IS'23)", "SEMamba (SLT'24)", "SEMamba + PCS"]
-    vals = [1.97, 3.41, 3.50, 3.55, 3.69]
-    cols = ["B9AEC2", PLUM, CORAL, PLUM, AMBER]
-    if ours:
-        cats.append("Của nhóm (5 epoch)")
-        vals.append(ours)
-        cols.append(GOOD)
-    bar_chart(s, 0.6, 1.7, 7.0, 4.9, cats, vals, "PESQ trên tập test VB-D", colors=cols, vmin=1.0, vmax=4.0,
-              fmt="0.00" if not ours else "0.000")
-    rows = [["Mô hình", "Backbone", "Pha", "Tham số"],
-            ["CMGAN", "Conformer", "gián tiếp", "1.83 M"],
-            ["MP-SENet", "Conformer", "tường minh", "2.05 M"],
-            ["SEMamba", "Mamba", "tường minh", "~2 M"],
-            ["Của nhóm", "Conformer", "tường minh", "2.05 M"]]
-    table(s, 7.9, 1.85, 4.85, rows, col_w=[1.35, 1.3, 1.25, 0.95], size=13, row_h=0.45, highlight_rows=(2,))
-    text(s, 7.9, 4.45, 4.85, 1.5, ["CMGAN → MP-SENet: thêm decoder pha", "MP-SENet → SEMamba: Mamba + PCS"],
-         size=15, color=MUTED, spacing=8)
+    title(s, "Hai bài báo gần MP-SENet nhất", "CMGAN là tiền thân, SEMamba xây trực tiếp trên MP-SENet")
+    papers = [
+        ("CMGAN", "IEEE/ACM TASLP 2024 (Q1)",
+         ["Dense encoder và 4 khối Conformer đọc theo thời gian rồi theo tần số",
+          "Decoder mask cho biên độ, decoder phức chỉnh phần thực và phần ảo",
+          "Discriminator học điểm PESQ để kéo chất lượng lên"],
+         ("3.41", "PESQ"), "Khác MP-SENet: pha chỉ được chỉnh gián tiếp qua nhánh phức"),
+        ("SEMamba", "IEEE SLT 2024",
+         ["Giữ nguyên encoder, hai decoder và các loss của MP-SENet",
+          "Thay TS-Conformer bằng khối Mamba: câu dài vẫn nhanh (chi phí tuyến tính)",
+          "Thêm PCS cho mục tiêu huấn luyện"],
+         ("3.69", "PESQ (có PCS)"), "Khác MP-SENet: đổi backbone (3.55) và thêm PCS (3.69)"),
+    ]
+    for k, (name, venue, method, stat, diff) in enumerate(papers):
+        x, w = 0.6 + k * 6.2, 5.95
+        box(s, x, 1.75, w, 4.95, fill=TINT)
+        text(s, x + 0.3, 1.9, w - 2.2, 0.55, name, size=24, bold=True, font=HEAD)
+        text(s, x + 0.3, 2.5, w - 2.2, 0.4, venue, size=13, color=MUTED, italic=True)
+        box(s, x + w - 1.85, 1.95, 1.6, 1.05, fill=PLUM)
+        text(s, x + w - 1.85, 1.97, 1.6, 0.62, stat[0], size=26, bold=True, font=HEAD, color=AMBER,
+             align=PP_ALIGN.CENTER)
+        text(s, x + w - 1.85, 2.55, 1.6, 0.4, stat[1], size=11, color=WHITE, align=PP_ALIGN.CENTER)
+        text(s, x + 0.3, 3.25, w - 0.6, 2.3, ["• " + m for m in method], size=15, spacing=8)
+        text(s, x + 0.3, 5.65, w - 0.6, 0.9, diff, size=14, bold=True, color=MAGENTA)
     footer(s, n)
 
     # 8 ── strengths and weaknesses vs the two papers ------------------------
@@ -550,25 +512,9 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
     s = new()
     title(s, "Kiến trúc MP-SENet: nhìn tổng thể", "Một encoder dùng chung, rồi tách làm hai nhánh: biên độ và pha")
     pic(s, RF / "fig_architecture.png", 0.9, 1.75, 11.5)
-    points(s, 0.9, 6.4, 11.5, 0.7, ["Điểm mấu chốt: pha được ước lượng riêng, song song với biên độ, "
-                                    "chứ không dùng lại pha của tín hiệu nhiễu"])
-    footer(s, n)
-
-    s = new()
-    title(s, "Đầu vào: biên độ nén và pha", "Mỗi điểm trên spectrogram được mô tả bằng hai con số")
-    pic(s, SF / "fig_input.png", 0.6, 1.65, 12.15)
-    points(s, 0.6, 5.15, 12.15, 1.8, [
-        "Biên độ được nén bằng mũ 0.3 để những âm nhỏ như phụ âm hay hơi thở không bị lấn át",
-        "Còn kênh pha thì gần như toàn nhiễu: đây chính là lý do pha khó học, và là chỗ MP-SENet tập trung giải quyết"])
-    footer(s, n)
-
-    s = new()
-    title(s, "Dense encoder: nhìn xa mà vẫn nhẹ", "Bốn lớp tích chập, khoảng nhìn tăng gấp đôi sau mỗi lớp")
-    pic(s, SF / "fig_dilation.png", 0.4, 1.7, 6.9)
-    points(s, 7.6, 2.0, 5.15, 4.6, [
-        "Mỗi lớp được xem lại toàn bộ đặc trưng của các lớp trước nó",
-        "Nhờ dilation 1, 2, 4, 8, chỉ sau 4 lớp mô hình đã nhìn được khoảng 0.2 giây",
-        "Cuối encoder, trục tần số được thu nhỏ còn một nửa cho nhẹ tính toán"])
+    points(s, 0.9, 6.25, 11.5, 0.9, ["Đầu vào là biên độ đã nén (mũ 0.3) và pha của tín hiệu nhiễu",
+                                     "Điểm mấu chốt: pha được ước lượng riêng, song song với biên độ, chứ không dùng lại "
+                                     "pha của tín hiệu nhiễu"], size=15)
     footer(s, n)
 
     s = new()
@@ -593,45 +539,15 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
     s = new()
     title(s, "Sáu hàm loss", "Mỗi loss nhìn kết quả từ một góc khác nhau, cộng lại theo trọng số")
     pic(s, RF / "fig_losses.png", 0.8, 1.7, 7.4)
-    points(s, 8.5, 2.0, 4.25, 4.6, [
-        "Magnitude gánh phần lớn việc học",
-        "Các loss còn lại bù vào những gì magnitude không nhìn thấy: pha, dạng sóng, tính nhất quán",
-        "Metric GAN tuy nhỏ nhưng kéo kết quả về phía điểm PESQ cao"], size=16)
+    points(s, 8.5, 1.9, 4.25, 4.9, [
+        "Magnitude (0.9): so biên độ từng ô, gánh phần lớn việc học",
+        "Complex (0.1) và Time (0.2): so số phức và dạng sóng, bắt lỗi pha và lỗi ghép khung",
+        "Consistency (0.1): phổ dự đoán phải ứng với một dạng sóng thật",
+        "Loss pha và metric GAN được xem kỹ ở hai slide sau, vì ablation kiểm tra đúng hai phần này"], size=15)
     footer(s, n)
 
-    def loss_slide(k, name, wgt, sub, fig, items, wide=True, fig_w=None):
-        sl = new()
-        title(sl, f"Loss {k}/6 · {name}", sub)
-        badge(sl, W - 1.55, 0.45, wgt, fill=MAGENTA, d=0.85, size=15)
-        if wide:
-            pic(sl, SF / fig, 0.6, 1.65, fig_w or 12.15)
-            points(sl, 0.6, 5.2, 12.15, 1.8, items)
-        else:
-            pic(sl, SF / fig, 0.5, 1.65, fig_w or 7.4)
-            points(sl, (fig_w or 7.4) + 0.9, 2.0, W - (fig_w or 7.4) - 1.5, 4.8, items)
-        footer(sl, n)
-
-    loss_slide(1, "Magnitude", "0.9", "So biên độ của mô hình với tiếng nói sạch, từng ô một",
-               "fig_loss_mag.png",
-               ["Lấy hiệu bình phương ở mỗi ô rồi lấy trung bình (MSE trên biên độ đã nén)",
-                "Đây là loss quan trọng nhất: biên độ sai thì nghe sẽ còn nhiễu hoặc bị mất tiếng"])
-    loss_slide(2, "Complex", "0.1", "Mỗi ô là một số phức: vừa có độ lớn, vừa có góc",
-               "fig_loss_complex.png",
-               ["Loss đo khoảng cách giữa hai điểm S và Ŝ trên mặt phẳng phức",
-                "Vì vậy sai pha cũng bị phạt, kể cả khi biên độ đã đúng (hình bên phải)",
-                "Nó hỗ trợ loss pha bằng một cách nhìn khác, đơn giản hơn"], wide=False, fig_w=7.2)
-    loss_slide(3, "Time", "0.2", "Ghép khung lại thành dạng sóng rồi so trực tiếp",
-               "fig_loss_time.png",
-               ["Sau iSTFT, lấy trị tuyệt đối của hiệu hai dạng sóng (L1)",
-                "Bắt được những lỗi chỉ lộ ra khi ghép khung, ví dụ tiếng lách cách ở chỗ nối giữa hai khung"],
-               wide=False, fig_w=7.6)
-    loss_slide(4, "Consistency", "0.1", "Không phải spectrogram nào cũng ứng với một dạng sóng thật",
-               "fig_loss_consistency.png",
-               ["Đem Ŝ đi iSTFT rồi STFT lại: nếu ra Ŝ' khác Ŝ thì phổ đó \"không nhất quán\"",
-                "Loss này ép mô hình chỉ dự đoán những phổ mà khi nghe lại vẫn đúng như vậy"])
-
     s = new()
-    title(s, "Loss 5/6 · Pha anti-wrapping", "Pha chỉ xác định theo bội số của 2π, nên phải so sánh cho khéo")
+    title(s, "Loss pha anti-wrapping", "Pha chỉ xác định theo bội số của 2π, nên phải so sánh cho khéo")
     badge(s, W - 1.55, 0.45, "0.3", fill=MAGENTA, d=0.85, size=15)
     pic(s, SF / "fig_phase_diff.png", 0.5, 1.65, 5.6)
     pic(s, RF / "fig_phase_wrapping.png", 6.35, 1.7, 6.4)
@@ -642,40 +558,16 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
     footer(s, n)
 
     s = new()
-    title(s, "Loss 6/6 · Metric GAN", "PESQ không lấy đạo hàm được, nên ta dạy một mạng khác chấm điểm thay")
+    title(s, "Loss metric GAN", "PESQ không lấy đạo hàm được, nên ta dạy một mạng khác chấm điểm thay")
     badge(s, W - 1.55, 0.45, "0.05", fill=MAGENTA, d=0.85, size=14)
     pic(s, SF / "fig_metricgan.png", 1.2, 1.65, 10.9)
     points(s, 1.2, 5.75, 10.9, 1.2, [
         "Discriminator học bắt chước điểm PESQ; generator thì học cách để được chấm cao nhất"], size=16)
     footer(s, n)
 
-    # 14 ── ablation design ---------------------------------------------
-    s = new()
-    title(s, "Thiết kế ablation: mỗi lần thay đổi một yếu tố", "Mỗi cấu hình kế thừa configs/base.yaml và đổi đúng một khóa")
-    rows = [["ID", "Thay đổi", "Câu hỏi"],
-            ["a01", "bỏ metric discriminator", "Tín hiệu huấn luyện: tăng thật hay overfit PESQ?"],
-            ["a02", "bỏ các loss pha", "Pha: học được khi không có chúng?"],
-            ["a03", "chỉ biên độ (pha nhiễu)", "Luận điểm chính: pha tường minh có đáng?"],
-            ["a04", "BiLSTM thay cho Conformer", "Backbone: attention+conv so với recurrent"]]
-    table(s, 0.6, 1.75, 8.3, rows, col_w=[0.75, 3.35, 4.2], size=14, row_h=0.5)
-    box(s, 0.6, 4.4, 8.3, 2.08, fill=TINT)
-    text(s, 0.85, 4.52, 7.9, 1.9,
-         [[("Hướng phát triển (đã cài đặt)", {"bold": True, "size": 15, "color": MAGENTA})],
-          [("a05 bỏ loss nhất quán · a06 bỏ loss thời gian + phức · a07 decoder ánh xạ phức · a08 không nén · "
-            "a09 2 khối Conformer · a10 mask sigmoid thường", {"color": MUTED})]], size=14, spacing=6)
-    box(s, 9.2, 1.75, 3.55, 4.73, fill=PLUM)
-    text(s, 9.45, 1.95, 3.1, 4.4, [[("Quy trình", {"bold": True, "size": 20, "color": AMBER, "font": HEAD})],
-                                   [("VB-D 16 kHz; tách p226 & p287 làm validation", {"color": WHITE})],
-                                   [("Tập test (824) chỉ dùng một lần, cho kết quả cuối", {"color": WHITE})],
-                                   [("Cùng seed, số epoch, quy tắc chọn (PESQ val tốt nhất)", {"color": WHITE})],
-                                   [("PESQ, CSIG, CBAK, COVL, SSNR, STOI, SI-SDR, tham số, RTF", {"color": WHITE})],
-                                   [("5 lần chạy × 5 epoch, một GPU P100 (≈1 giờ/epoch)", {"color": "E6DDEB"})]], size=14,
-         spacing=10)
-    footer(s, n)
-
     # 15a ── how to read the metrics ------------------------------------------
     s = new()
-    title(s, "Trước khi xem kết quả: các metric nói gì?", "Tất cả đều càng cao càng tốt")
+    title(s, "Ablation: đo bằng những metric nào?", "Mỗi lần bỏ hoặc thay một thành phần, 5 epoch trên GPU P100 · mọi metric càng cao càng tốt")
     pic(s, SF / "fig_metric_scales.png", 0.4, 1.6, 6.7)
     mets = [("PESQ", "Chất lượng nghe được, chấm gần giống người nghe thật. Con số chính của lĩnh vực."),
             ("CSIG", "Tiếng nói có bị méo, bị biến dạng không."),
@@ -792,32 +684,6 @@ def build(out: Path, results_csv: Path, data_root: Path | None):
     text(s, 9.7, 5.22, 2.9, 1.4, [[("Trạng thái", {"bold": True, "color": AMBER, "size": 15})],
                                   [("Đã cài đặt, chưa kịp huấn luyện. Chỉ đổi mục tiêu, không đổi mô hình.",
                                     {"color": WHITE, "size": 13})]], spacing=4)
-    footer(s, n)
-
-    # 18 ── repo ------------------------------------------------------------
-    s = new()
-    title(s, "Thiết kế để tái lập", "Cấu trúc repo AI tiêu chuẩn · mỗi giai đoạn một lệnh · sẵn sàng cho HPC")
-    tree = ["se-ablation/",
-            "├── configs/      base.yaml · ablation/a01…p03",
-            "├── src/se/       data · models · losses · metrics",
-            "│               train.py · evaluate.py · enhance.py",
-            "├── scripts/      prepare_vbd · collect_results · demo",
-            "├── slurm/        train · ablation_array · ddp",
-            "├── notebooks/    demo.ipynb",
-            "├── tests/        pytest: shapes, losses, metrics",
-            "└── docs/         review · ablation design · slides"]
-    box(s, 0.6, 1.75, 6.6, 4.9, fill=INK)
-    text(s, 0.85, 1.95, 6.2, 4.6, tree, size=13, font="Courier New", color="F3E9F7", spacing=3)
-    steps = [("Cài đặt", "pip install -e \".[dev]\" · pytest -q"),
-             ("Dữ liệu", "python scripts/prepare_vbd.py --out data"),
-             ("Huấn luyện tất cả", "sbatch --array=0-6%1 slurm/ablation_array.sbatch"),
-             ("Báo cáo", "python scripts/collect_results.py"),
-             ("Slide", "python docs/slides/build_slides.py")]
-    for i, (h, d) in enumerate(steps):
-        y = 1.75 + i * 0.99
-        badge(s, 7.55, y + 0.12, str(i + 1), fill=[PLUM, MAGENTA, CORAL, AMBER, PLUM][i], d=0.5, size=15)
-        text(s, 8.25, y, 4.5, 0.4, h, size=16, bold=True)
-        text(s, 8.25, y + 0.38, 4.5, 0.5, d, size=12, font="Courier New", color=MUTED)
     footer(s, n)
 
     # 19 ── conclusion ------------------------------------------------------
